@@ -28,7 +28,7 @@ function walkChecks() {
   const noWay = ids.filter(id => !N[id].ending && !N[id].song && open(id).length === 0);
   rec('story-no-dead-ends', noWay.length === 0, noWay.join(', ') || 'every scene has at least one choice that is always available');
   const sure = new Set(ids.filter(id => N[id].ending));
-  for (let ch = true; ch;) { ch = false; for (const id of ids) if (!sure.has(id) && (N[id].song ? ['song_win', 'song_fail', 'reconcile'].every(x => sure.has(x) || true) : /^hero_/.test(id) ? ABY.OPENINGS.every(o => sure.has(o)) : N[id].time ? open(id).some(c => c.next === '@back' || (/^(confide|holders|wren|sorrel|vey)$/.test(N[id].thread || '') && sure.has(c.next))) : open(id).some(c => c.next === '@back' ? false : sure.has(c.next)))) { sure.add(id); ch = true; } }
+  for (let ch = true; ch;) { ch = false; for (const id of ids) if (!sure.has(id) && (N[id].song ? ['song_win', 'song_fail', 'reconcile'].every(x => sure.has(x) || true) : /^hero_/.test(id) ? ABY.OPENINGS.every(o => sure.has(o)) : N[id].time ? open(id).some(c => c.next === '@back' || (/^(confide|holders|wren|sorrel|vey|war)$/.test(N[id].thread || '') && sure.has(c.next))) : open(id).some(c => c.next === '@back' ? false : sure.has(c.next)))) { sure.add(id); ch = true; } }
   rec('story-always-finishable', ids.every(id => sure.has(id)), ids.filter(id => !sure.has(id)).join(', ') || 'from every scene the always-available choices reach an ending (' + sure.size + '/' + ids.length + ')');
 
   // REACHABILITY (a bounded search from the start, shallow first). Two states that behave the same are one state: a stat only matters up to
@@ -36,7 +36,7 @@ function walkChecks() {
   const READ = ['knew_name', 'crystal', 'ledger', 'vey_trusted', 'vey_doubt', 'truth', 'crown', 'sealed', 'lullaby', 'broken', 'rite_doors', 'rite_blood', 'rite_lull', 'rite_choir', 'read_names', 'rite_wake', 'told_truth', 'little_crown', 'crown_laid', 'bells_done', 'riff_done', 'eye_is_sorrel', 'named_eye', 'promised_sorrel', 'rite_seventh', 'board_out', 'vey3_hand', ...ABY.ENDING_IDS.filter(ABY.isFall).map(id => 'scar_' + id)];
   READ.push(...ABY.OBJECTS.flatMap(o => ['has_' + o.id, 'used_' + o.id]));
   READ.push(...ABY.LINK_IDS.map(l => 'link_' + l), 'ev_door', 'ev_line', 'ev_first', 'vey_known', 'refused_next',
-    ...ids.filter(id => N[id].time && !/^(confide|holders|wren|sorrel|vey)$/.test(N[id].thread || '')).flatMap(id => N[id].choices.map(c => c.set)), 'doubt', 'asked_eye', 'ally', 'skipped_doors', 'doubt2', 'first_page', 'knows_loop', 'wren_with');   // the clock's slips (seen once) and what they read   // the evidence board's deductions, and its once-only scenes
+    ...ids.filter(id => N[id].time && !/^(confide|holders|wren|sorrel|vey|war)$/.test(N[id].thread || '')).flatMap(id => N[id].choices.map(c => c.set)), 'doubt', 'asked_eye', 'ally', 'skipped_doors', 'doubt2', 'first_page', 'knows_loop', 'wren_with');   // the clock's slips (seen once) and what they read   // the evidence board's deductions, and its once-only scenes
   READ.push(...ABY.BOND_FLAGS);   // a bond is counted from these, so the walk keeps states with different bonds apart
   // the flags that matter, as bits of a few integers: far cheaper than filtering a hundred names into a string for every one of two million states
   const READBIT = new Map([...new Set(READ)].map((f, i) => [f, i])), READWORDS = Math.ceil(READBIT.size / 31);
@@ -602,6 +602,14 @@ function walkChecks() {
       HS.length + ' people to be (' + ABY.HEROES.map(h => h.name + ', ' + h.tag.toLowerCase()).join('; ') + '), ' + shaped.length + ' shaped: a "before" scene that returns to every one of the ten openings, a flashback each on Day Two, Four and Six, an overnight line by name on all six wakes (' + texts.size + ' distinct texts); '
       + AS.length + ' replies said in their own words across ' + replyDays.size + ' days; ' + clued.length + ' clues only one of them holds, each a third pair for a deduction (' + ABY.LINKS.filter(l => l.hero).map(l => l.hero[0] + ': ' + l.id).join(', ') + '), filed on the Day Four wake' + (arrives ? '' : ' (NOT ON CARRY)') + '; '
       + ABY.HERO_CODAS.length + ' last messages, one for every ending as each of them' + (closes ? '' : ' (CODAS WRONG)') + '; every choice free, nothing moves a stat, the person is kept through a save, a carry and a wake');
+  }
+  { // her war: four scenes in a row on Day Six, each with its own painting; it only listens, returns where she was, is offered once, and is answered on Day Seven
+    const W = ['war_a', 'war_b', 'war_c', 'war_d'], inert = c => c.bat === 0 && !c.add && !c.light && !c.req && !c.note, into = ids.flatMap(id => (N[id].choices || []).filter(c => /^war_/.test(c.next) && !/^war_/.test(id)).map(c => [id, c]));
+    const shaped = W.every((id, i) => N[id].thread === 'war' && N[id].safe && N[id].time === 'past' && N[id].scene && N[id].choices.length >= 2 && N[id].choices.every(c => inert(c) && (i < 3 ? c.next === W[i + 1] && !c.set : c.next === '@back' && c.set === 'tt_war')));
+    const base = Object.assign(ABY.newState(0), { node: 'd6_story', notes: ['bargain'], bat: 40, heart: 2, resolve: 2, trust: 2, dread: 1 }); let s = ABY.choose(base, N.d6_story.choices.findIndex(c => c.next === 'war_a')), steps = 0; while (s && s.node !== 'd6_story' && steps++ < 6) s = ABY.choose(s, 0);
+    const same = s && s.node === 'd6_story' && s.back === '' && ['heart', 'resolve', 'trust', 'dread', 'bat', 'light', 'mem'].every(f => s[f] === base[f]) && s.notes.join() === base.notes.join() && Object.keys(s.flags).filter(f => !base.flags[f]).join() === 'tt_war', once = s && !ABY.options(s).some(o => o.c.next === 'war_a');
+    rec('her-war', into.length === 1 && into[0][0] === 'd6_story' && ids.filter(id => N[id].thread === 'war').length === 4 && new Set(W.map(id => N[id].scene)).size === 4 && shaped && same && once && ABY.OVERNIGHT.some(o => o.at === 'd7_wake' && o.req.flag === 'tt_war'),
+      'who else came for the phone: 4 scenes and 4 paintings on Day Six, offered once, moving nothing (no stat, battery, light or clue), back to the Queen, answered on the last wake');
   }
   { // confidences: five warm-bond memories (two scenes each) that only listen: nothing they touch can reach a gate, a rite or an ending
     const C = ids.filter(id => N[id].thread === 'confide'), PAIRS = [['d3_wake', 'GUARDIAN', 'corvin', { freed_name: 1 }], ['d4_wake', 'VEY', 'vey', { vey_known: 1 }], ['d5_dawn', 'WREN', 'wren', { riff_done: 1 }], ['d6_dawn', 'QUEEN', 'queen', { heard: 1 }], ['d7_gather', 'EYE', 'eye', { asked_eye: 1 }]];

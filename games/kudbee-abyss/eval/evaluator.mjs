@@ -241,6 +241,7 @@ await block('song-and-share', async () => {
   const prev = await pg.evaluate(() => { const c = document.querySelector('#shPrev canvas'), x = c && c.getContext('2d'); if (!c) return null; const seen = new Set(); for (let i = 0; i < 400; i++) { const d = x.getImageData((i * 53) % c.width, (i * 97) % c.height, 1, 1).data; seen.add(d[0] >> 4 << 8 | d[1] >> 4 << 4 | d[2] >> 4); } return { w: c.width, h: c.height, colours: seen.size, link: document.getElementById('shLink').textContent, sub: document.getElementById('shSub').textContent, native: !document.getElementById('shNative').hidden }; });
   rec('share-screen-card', prev && prev.w === 1200 && prev.h === 630 && prev.colours > 60 && /\/s\/song\/$/.test(prev.link) && /Song Remembered/.test(prev.sub) && prev.native, prev ? 'a ' + prev.w + 'x' + prev.h + ' card painted (' + prev.colours + ' colour buckets), link ' + prev.link + ', native Share... button shown' : 'no preview canvas');
   await pg.screenshot({ path: join(OUT, 'desktop-share.png') });
+  await pg.waitForFunction(() => ABY.game.share && ABY.game.share.file, null, { timeout: 8000 }).catch(() => {});   // (the picture is made ready before the tap)
   await pg.click('#shNative'); await sleep(300); const sh = await pg.evaluate(() => { const d = window.__shared; return d && { url: d.url, text: d.text, file: d.files && d.files[0] && { n: d.files[0].name, t: d.files[0].type, sz: d.files[0].size } }; });
   rec('share-native-sheet', sh && sh.url === SITE + '/games/kudbee-abyss/s/song/' && /Song Remembered/.test(sh.text) && /1 of 27/.test(sh.text) && sh.file && sh.file.n === 'kudbee-abyss.png' && sh.file.t === 'image/png' && sh.file.sz > 50000, sh ? 'share sheet got the link ' + sh.url.replace(SITE, '') + ' + ' + (sh.file ? sh.file.n + ' (' + Math.round(sh.file.sz / 1024) + 'KB)' : 'NO IMAGE') : 'navigator.share not called');
   await pg.click('#shX'); await pg.click('#shFb'); await pg.click('#shWa'); const op = await pg.evaluate(() => window.__opened), land = encodeURIComponent(SITE + '/games/kudbee-abyss/s/song/');
@@ -332,6 +333,10 @@ await block('living-stage', async () => {
   rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel and the drowned each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
   await go('unknown_who'); const red = await until(() => ABY.Scene.probe().red > 0.9); await go('vey_come'); const calm = await until(() => ABY.Scene.probe().red < 0.1);
   rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
+  // a painting takes the whole stage, each scene its own, and gives it back
+  const shown = {}; for (const [k, id] of [['dark', 'war_a'], ['rift', 'war_b'], ['echo', 'war_c'], ['hunt', 'war_d']]) { await go(id); shown[k] = await until(w => { const p = ABY.Scene.probe(); return p.img === w && p.scene > 0.9 && p.artA < 0.1; }, k); }
+  await go('vey_come'); const gone = await until(() => { const p = ABY.Scene.probe(); return !p.img && p.scene < 0.05 && p.artA > 0.9; });
+  rec('a-painting-takes-the-stage', Object.values(shown).every(Boolean) && gone, 'the four paintings of her war (' + JSON.stringify(shown) + '), and the stage comes back after (' + gone + ')');
   // the torch: in a dark scene a thumb on the stage aims it, a tap on the messages does not
   await go('vault_1', { light: true }); await until(() => { const p = ABY.Scene.probe(); return p.night > 0.95 && p.torch > 0.95; }); await sleep(1200);
   const b0 = await probe(); await pg.touchscreen.tap(330, 130); await sleep(1800); const b1 = await probe(); await pg.touchscreen.tap(60, 560); await sleep(1500); const b2 = await probe();
@@ -1614,6 +1619,7 @@ await block('portrait-room', async () => {
   for (const [w, h] of [[390, 664], [375, 560]]) {   // an iPhone in Safari with its bars showing, and a small one
     const { ctx, pg } = await open({ ctx: { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }, 'room-' + w); await wake(pg); await openMessages(pg);
     await at(pg, 'stones_path', { heart: 2 }); await pg.waitForSelector('#replies.on .chip', { timeout: 15000 }); await sleep(400);
+    await pg.waitForFunction(() => { const rp = document.getElementById('replies'), full = rp.scrollHeight <= rp.clientHeight + 4 || rp.classList.contains('more'); return full && [...rp.querySelectorAll('.chip')].every(c => c.getBoundingClientRect().height >= 44); }, null, { timeout: 5000 }).catch(() => {});   // (the chips have grown in; a busy machine is slower than a fixed pause)
     const m = await pg.evaluate(() => { const H = id => document.getElementById(id).getBoundingClientRect().height, rp = document.getElementById('replies'); return { dev: H('device'), thread: H('thread'), chips: rp.querySelectorAll('.chip').length, scrolls: rp.scrollHeight > rp.clientHeight + 4, more: rp.classList.contains('more'), chipH: Math.min(...[...rp.querySelectorAll('.chip')].map(c => c.getBoundingClientRect().height)) }; });
     if (w === 390) await pg.screenshot({ path: join(OUT, 'portrait-room-390x664.png') });
     out.push(Object.assign({ w, h }, m)); await ctx.close();

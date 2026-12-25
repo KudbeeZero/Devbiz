@@ -14,6 +14,7 @@ const SHELL = ['./', 'manifest.webmanifest',
   'src/story.js', 'src/fx.js', 'src/alive.js', 'src/scene.js', 'src/song.js', 'src/share.js', 'src/phone.js', 'src/game.js',
   'assets/character/queen.png', 'assets/character/queen-640.webp', 'assets/character/queen-960.webp',
   'assets/world/abyss-city.webp', 'assets/world/abyss-city-corrupt.webp', 'assets/world/abyss-eye.webp', 'assets/world/abyss-stairs.webp',
+  'assets/world/war-dark.webp', 'assets/world/war-rift.webp', 'assets/world/war-echo.webp', 'assets/world/war-hunt.webp',
   'assets/app/icon-192.png', 'assets/app/icon-512.png', 'assets/app/apple-touch-icon.png'].concat(FONTS);
 // (the store screenshots, share cards and landing pages are left to the network)
 

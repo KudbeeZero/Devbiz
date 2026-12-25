@@ -192,6 +192,21 @@ ABY.Alive = (function () {
         '  gl_FragColor = vec4(col, (0.80 + f * 0.2) * a); }'].join('\n'),
     });
   };
+  // a painting that takes the whole stage (a node's `scene`): it pans slowly, its lights breathe, its edges drift, and it melts into the dark behind the messages.
+  // box = where it stands on the screen (x centre, y bottom, height; 0..1, y up); m0 -> m1 is the crossfade from one painting to the next
+  L.plate = function (T) {
+    return new T.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, fog: false,
+      uniforms: { m0: { value: null }, m1: { value: null }, k: { value: 1 }, t: { value: 0 }, a: { value: 0 }, asp: { value: 1 }, box: { value: new T.Vector3(0.5, 0.5, 0.5) }, pan: { value: new T.Vector2(0.5, 0.5) }, zoom: { value: 1 }, land: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main(){ v = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: ['varying vec2 v; uniform sampler2D m0, m1; uniform float k, t, a, asp, zoom, land; uniform vec3 box; uniform vec2 pan;', NOISE,
+        'vec3 look(sampler2D m, float u){ vec2 p = vec2(u + (v.x - box.x) * asp / (box.z * 1.7778) / zoom, 0.5 + ((v.y - box.y) / box.z - 0.5) / zoom);',
+        '  p += (vec2(vn(p * 7.0 + t * 0.35), vn(p * 7.0 - t * 0.30 + 9.0)) - 0.5) * 0.006 * step(0.001, t); vec3 c = texture2D(m, clamp(p, 0.001, 0.999)).rgb; float hi = max(c.r, max(c.g, c.b)), sat = hi - min(c.r, min(c.g, c.b));',
+        '  float lit = smoothstep(0.28, 0.75, sat) ; c *= 1.12 + lit * 0.50 * sin(t * 1.7 + vn(p * 5.0) * 9.0); return c * smoothstep(-0.02, 0.05, p.x) * smoothstep(1.02, 0.95, p.x); }',
+        'void main(){ float y = (v.y - box.y) / box.z; if (y < 0.0 || a < 0.004) discard; vec3 c = k > 0.996 ? look(m1, pan.y) : mix(look(m0, pan.x), look(m1, pan.y), k);',
+        '  c *= smoothstep(1.02, 0.9, y); gl_FragColor = vec4(c, a * mix(smoothstep(0.0, 0.16, y), 1.0, land)); }'].join('\n'),
+    });
+  };
   L.mist = function (T) {
     return new T.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new T.Color(0x6a3cff) }, a: { value: 0.3 } }, vertexShader: VERT,
