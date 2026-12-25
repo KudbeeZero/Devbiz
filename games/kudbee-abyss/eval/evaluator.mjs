@@ -335,6 +335,8 @@ await block('living-stage', async () => {
   rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
   // a painting takes the whole stage, each scene its own, and gives it back
   const shown = {}; for (const [k, id] of [['dark', 'war_a'], ['rift', 'war_b'], ['echo', 'war_c'], ['hunt', 'war_d']]) { await go(id); shown[k] = await until(w => { const p = ABY.Scene.probe(); return p.img === w && p.scene > 0.9 && p.artA < 0.1; }, k); }
+  const pan = async x => { for (let i = 0; i < 4; i++) { await pg.touchscreen.tap(x, 170); await sleep(500); } return (await probe()).pan; }, left = await pan(12), right = await pan(300);
+  rec('a-thumb-looks-across-it', right - left > 0.15, 'the view moves from ' + left.toFixed(2) + ' to ' + right.toFixed(2) + ' of the way across the painting');
   await go('vey_come'); const gone = await until(() => { const p = ABY.Scene.probe(); return !p.img && p.scene < 0.05 && p.artA > 0.9; });
   rec('a-painting-takes-the-stage', Object.values(shown).every(Boolean) && gone, 'the four paintings of her war (' + JSON.stringify(shown) + '), and the stage comes back after (' + gone + ')');
   // the torch: in a dark scene a thumb on the stage aims it, a tap on the messages does not

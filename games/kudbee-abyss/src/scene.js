@@ -44,7 +44,7 @@ ABY.Scene = (function () {
   };
   var GATE = { dawn: [0xffd34d, 0xff9a5c], song: [0x39e6ff, 0xff6ec7], echo: [0xc46bff, 0x7cffb2], silence: [0x8890a8, 0x40485c], crown: [0xff2040, 0x400010], daybreak: [0xfff1b0, 0xffd34d], keeper: [0x8aa0ff, 0x1a1a3a], loop: [0x30ff90, 0x101020], chorus: [0xff9ad5, 0xffd34d], watched: [0xff4d5e, 0x05030c], names: [0xf4f0e0, 0x3fd6c0], caller: [0x9fe870, 0x0a1a10], drowned: [0x3fd6c0, 0x03141a], warned: [0xfff1b0, 0xffc27a], nightline: [0xffc27a, 0x1a1030], passed: [0xff7aa8, 0x08040e], firstpage: [0xffb8d0, 0x3a1030], cradle: [0xff9ab8, 0x1a0610], seventh: [0xfff6d8, 0xffb86b], lowdoor: [0xffe9c4, 0xff9ec7], throne: [0xc46bff, 0x1a0030], again: [0x39e6ff, 0x05030c] };
   var CHAR = { queen: [0.47, 0.20, 0.60], guardian: [0.17, 0.30, 0.78], vey: [0.80, 0.60, 0.78] };   // art u, v(from the top), how close the camera comes (1 = framing the whole art)
-  var plate = null, plateP = [0.5, 0.5], plateT = 0, plates = {}, live = null, pres = null, mist, watch = [], soft, gaze = { x: 0, y: 0, tx: 0, ty: 0, hold: 0 }, ptr = { x: 0, y: 0 }, blinkIn = 2.5, blinkT = -1, talk = 0, tear = 0, beam = { x: 0, y: 0 }, aimed = false;   // the living stage (alive.js)
+  var plate = null, plateP = [0.5, 0.5], plateT = 0, plates = {}, hand = { x: 0.5, w: 0, hold: 0 }, live = null, pres = null, mist, watch = [], soft, gaze = { x: 0, y: 0, tx: 0, ty: 0, hold: 0 }, ptr = { x: 0, y: 0 }, blinkIn = 2.5, blinkT = -1, talk = 0, tear = 0, beam = { x: 0, y: 0 }, aimed = false;   // the living stage (alive.js)
   var STAND = { WREN: [0.5, 0.5, 0.50, -0.62], SORREL: [0.56, 0.5, 0.54, -1.05], CHOIR: [0.5, 0.5, 0.60, -0.35] };   // the same for the others' own stages, + how far the view drops in portrait to keep them above the sheet
   var tmpC;                                                       // (made in make(): THREE may not have loaded, and the game still runs without the 3D)
 
@@ -224,7 +224,7 @@ ABY.Scene = (function () {
     if (k && k !== S.presK) { if (look.who > 0.05 && !snap) { S.presK = k; look.who = 0; } S.presK = k; pres.material.uniforms.k.value = k; }
     dress(); aim(!!snap); if (snap) look.who = lookT.who;
   };
-  S.aimTorch = function (nx, ny) { beam.x = nx; beam.y = ny; aimed = true; };   // (-1..1 on the screen; until she aims it, it rests on the middle of the stage)
+  S.aimTorch = function (nx, ny) { beam.x = nx; beam.y = ny; aimed = true; hand.x = S.layout.land ? nx + 1 : (nx + 1) / 2; hand.hold = 2.5; };   // (-1..1 on the screen; until she aims it, it rests on the middle of the stage)
   S.speak = function () { talk = 1; };                              // a message lands: her stone flares, a mouth opens
   S.tear = function () { tear = 1; };                               // a glitch pulls the colours apart
   S.setNight = function (on) { S.nightT = on ? 1 : 0; aimed = false; };            // a dark scene: only the torch shows it
@@ -234,14 +234,16 @@ ABY.Scene = (function () {
   S.setScene = function (key, im, from, to) {
     var was = S.img; S.img = im && im.naturalWidth ? key : ''; if (!S.ready) return; dress(); if (!S.img || was === S.img) return;
     var u = plate.material.uniforms; if (!plates[key]) { plates[key] = new T.Texture(im); plates[key].minFilter = T.LinearFilter; plates[key].generateMipmaps = false; plates[key].needsUpdate = true; }
-    u.m0.value = u.m1.value || plates[key]; u.m1.value = plates[key]; u.k.value = look.scene > 0.05 ? 0 : 1; u.pan.value.x = u.pan.value.y; plateP = [from, to]; plateT = 0;
+    u.m0.value = u.m1.value || plates[key]; u.m1.value = plates[key]; u.k.value = look.scene > 0.05 ? 0 : 1; u.pan.value.x = u.pan.value.y; plateP = [from, to]; plateT = 0; hand.hold = hand.w = 0;
   };
   // where it stands: above the sheet on an upright phone, on the open side of it on a phone held sideways; the pan never runs off the painting
   function plateOn(t, dt, rm) {
     plate.visible = look.scene * S.dim > 0.004; if (!plate.visible) return; plateT += dt;
     var u = plate.material.uniforms, land = S.layout.land, h = land ? 0.98 : 0.43, x = land ? 0.25 : 0.5, e = rm ? 0.5 - 0.5 * Math.cos(plateT * 0.2) : 0.35, z = 1.02 + (rm ? 0.05 * e : 0), half = x * camera.aspect / (h * 1.7778) / z;
     u.box.value.set(x, land ? -0.17 : 0.485, h); u.asp.value = camera.aspect; u.land.value = land ? 1 : 0; u.zoom.value = z; u.t.value = rm ? t : 0; u.a.value = Math.min(1, look.scene * 1.05) * S.dim;
-    u.k.value += (1 - u.k.value) * (1 - Math.pow(0.12, dt)); u.pan.value.y = half > 0.5 ? 0.5 : Math.max(half, Math.min(1 - half, plateP[0] + (plateP[1] - plateP[0]) * e + ptr.x * 0.02));
+    // a thumb on the painting looks across it, edge to edge; let go and the slow pan takes over again
+    hand.hold -= dt; hand.w += ((hand.hold > 0 ? 1 : 0) - hand.w) * (1 - Math.pow(hand.hold > 0 ? 0.01 : 0.35, dt)); var auto = plateP[0] + (plateP[1] - plateP[0]) * e + ptr.x * 0.02, want = auto + (half + (1 - 2 * half) * Math.max(0, Math.min(1, hand.x)) - auto) * hand.w;
+    u.k.value += (1 - u.k.value) * (1 - Math.pow(0.12, dt)); u.pan.value.y = half > 0.5 ? 0.5 : Math.max(half, Math.min(1 - half, want));
   }
   S.setEye = function (on) { S.eyeT = on ? 1 : 0; dress(); };
   S.setTorch = function (on) { S.torchT = on ? 1 : 0; };
@@ -375,7 +377,7 @@ ABY.Scene = (function () {
  // for the evaluator: what the living stage is doing, and any shader the graphics card refused
   S.probe = function () {
     if (!S.ready) return null; var bad = (renderer.info.programs || []).filter(function (p) { return p.diagnostics && !p.diagnostics.runnable; }).length;
-    return { img: S.img || '', scene: look.scene, who: S.who, whoA: look.who, artA: look.artA, night: S.night, torch: S.torch, blink: S.blink, red: live.uRed.value, gaze: [gaze.x, gaze.y], beam: [live.uBeam.value.x, live.uBeam.value.y], t: live.uT.value, bad: bad, programs: (renderer.info.programs || []).length };
+    return { img: S.img || '', scene: look.scene, pan: plate.material.uniforms.pan.value.y, who: S.who, whoA: look.who, artA: look.artA, night: S.night, torch: S.torch, blink: S.blink, red: live.uRed.value, gaze: [gaze.x, gaze.y], beam: [live.uBeam.value.x, live.uBeam.value.y], t: live.uT.value, bad: bad, programs: (renderer.info.programs || []).length };
   };
   S.canvas = function () { return renderer && renderer.domElement; };
   return S;
