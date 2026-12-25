@@ -328,9 +328,9 @@ await block('living-stage', async () => {
   const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]);
   const blinked = await until(() => ABY.Scene.probe().blink > 0.3);
   const cast = {};
-  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
+  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['ECHO', 'es2_a']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
   await go('vey_come'); const back = await until(() => { const p = ABY.Scene.probe(); return !p.who && p.whoA < 0.1 && p.artA > 0.9; });
-  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel and the drowned each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
+  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel, the drowned and ECHO each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
   await go('unknown_who'); const red = await until(() => ABY.Scene.probe().red > 0.9); await go('vey_come'); const calm = await until(() => ABY.Scene.probe().red < 0.1);
   rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
   // a painting takes the whole stage, each scene its own, and gives it back
@@ -356,7 +356,7 @@ await block('rooms', async () => {
   // every voice has a room behind it, dread has a heartbeat, and leaving, muting or an ending makes it quiet
   const { ctx, pg } = await open({}, 'rooms'); await openMessages(pg);
   const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]), key = () => pg.evaluate(() => ABY.Audio.roomKey);
-  const heard = {}; for (const [want, id, patch] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['EYE', 'unknown_who'], ['NIGHT', 'vault_1', { light: true }], ['', 'vey_come']]) { await go(id, patch); heard[want || 'none'] = await key() === want; }
+  const heard = {}; for (const [want, id, patch] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['EYE', 'unknown_who'], ['ECHO', 'es2_a'], ['NIGHT', 'vault_1', { light: true }], ['', 'vey_come']]) { await go(id, patch); heard[want || 'none'] = await key() === want; }
   const beats = async (dread) => { await go('vey_come', { dread }); const a = await pg.evaluate(() => ABY.Audio.beats || 0); await sleep(2600); return await pg.evaluate(() => ABY.Audio.beats || 0) - a; };
   const calm = await beats(1), afraid = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(true)); const muted = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(false));
   await go('d5_hello'); await go('gate_opens'); await pg.waitForFunction(() => ABY.game.ending, null, { timeout: 15000 }); const end = await key();
@@ -1612,6 +1612,21 @@ await block('vey-side-ui', async () => {
   rec('vey-side-ui', s0.chips.some(t => /Vey\u2019s end/.test(t)) && a.stamps.some(t => /Just behind you/.test(t)) && /I kept it dry/.test(a.text) && /cake box/.test(b.text) && s1.stamps.some(t => /back on your end/.test(t))
       && ['heart', 'trust', 'dread', 'bat'].every(k => s1[k] === s0[k]) && s1.flags === [s0.flags, 'vs_d4'].filter(Boolean).join(',').split(',').sort().join() && !s1.chips.some(t => /Vey\u2019s end/.test(t)) && s1.chips.length === s0.chips.length - 1,
     'Day Four offers "' + (s0.chips.filter(t => /Vey/.test(t))[0] || '?') + '"; "' + (a.stamps.filter(t => /Just behind/.test(t))[0] || '?') + '", two scenes, "' + (s1.stamps.filter(t => /back on/.test(t))[0] || '?') + '"; heart, trust, dread and battery unchanged, and it is not offered again');
+  await ctx.close();
+});
+
+await block('echo-side-ui', async () => {
+  // ECHO's side: on Day Seven the phone's own carrier writes beside the bars. The first message comes with a painting, the second lights every bar; then back
+  // on your end with nothing changed. Who heard it gets ECHO's last log entry when the seventh morning comes
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'echo-side'); await wake(pg); await openMessages(pg);
+  const st = () => pg.evaluate(() => { const s = ABY.game.state; return { node: s.node, heart: s.heart, trust: s.trust, dread: s.dread, bat: s.bat, flags: Object.keys(s.flags).sort().join(), chips: [...document.querySelectorAll('#replies .chip')].map(c => c.textContent), stamps: [...document.querySelectorAll('#thread .stamp')].map(e => e.textContent), text: document.getElementById('thread').textContent, who: document.getElementById('mName').textContent, sub: document.getElementById('mSub').textContent, bars: document.querySelectorAll('#sig .on').length, plate: document.getElementById('screen').classList.contains('plate') }; });
+  const step = async (label, node) => { await tapChip(pg, label); await pg.waitForFunction(n => ABY.game.state.node === n && !ABY.game.delivering, node, { timeout: 15000 }); return st(); };
+  await at(pg, 'd7_queen', { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: {} }); const s0 = await st();
+  const a = await step('ECHO\u2019s end', 'es7_a'), b = await step(a.chips[0], 'es7_b'); await pg.screenshot({ path: join(OUT, 'echo-side.png') }); const s1 = await step(b.chips[0], 'd7_queen');
+  const coda = await pg.evaluate(() => ['seventh', 'lowdoor'].every(e => ABY.codasFor(e, { flags: { es_d7: 1 } }).some(c => c.who === 'ECHO')));
+  rec('echo-side-ui', a.who === 'ECHO' && a.sub === 'your carrier' && a.stamps.some(t => /Beside the bars/.test(t)) && a.plate && a.bars === 1 && !b.plate && b.bars === 4 && /ring out/.test(b.text) && s1.stamps.some(t => /back on your end/.test(t)) && s1.who === 'Queen'
+      && ['heart', 'trust', 'dread', 'bat'].every(k => s1[k] === s0[k]) && s1.flags === 'es_d7' && !s1.chips.some(t => /ECHO\u2019s end/.test(t)) && s1.chips.length === s0.chips.length - 1 && coda,
+    'ECHO ("' + a.sub + '") writes with ' + a.bars + ' bar and a painting (' + a.plate + '), then all ' + b.bars + ' bars; back with the Queen, nothing changed, not offered again; the log is closed at both good endings (' + coda + ')');
   await ctx.close();
 });
 

@@ -80,7 +80,7 @@ ABY.Alive = (function () {
   };
 
   // ---- 2. who is talking ----
-  L.KIND = { CHOIR: 1, WREN: 2, SORREL: 3 };
+  L.KIND = { CHOIR: 1, WREN: 2, SORREL: 3, ECHO: 4 };
   L.presence = function (T) {
     return new T.ShaderMaterial({
       transparent: true, depthWrite: false,
@@ -158,7 +158,25 @@ ABY.Alive = (function () {
         '  if (abs(p.x - dx) < 0.12 && abs(p.y + 0.39) < 0.13) for (int i = 0; i < 4; i++) { float f = float(i); float y = -0.325 - f * 0.046 + 0.004 * sin(t * 0.9 + f); float fg = cap(p, vec2(dx + 0.012, y), vec2(dx - 0.050 + 0.010 * abs(f - 1.3), y + 0.004), 0.0185); float m = in1(fg, 0.003); vec3 sk = mix(vec3(0.27, 0.15, 0.17), vec3(0.88, 0.56, 0.50), smoothstep(dx - 0.075, dx + 0.018, p.x)) * (0.72 + 0.28 * smoothstep(-0.020, 0.012, p.y - y)); col *= 1.0 - 0.45 * in1(fg - 0.012, 0.012) * door; col = mix(col, sk, m);',
         '    vec2 nq = (p - vec2(dx - 0.050 + 0.010 * abs(f - 1.3), y + 0.006)) / vec2(0.010, 0.0095); col = mix(col, vec3(0.80, 0.60, 0.60), exp(-dot(nq, nq) * 1.3) * 0.65 * m); }',
         '  vec2 kn = p - vec2(dx - 0.075, 0.05); col = mix(col, vec3(0.34, 0.23, 0.13) * (0.5 + 0.9 * exp(-dot(kn - vec2(0.012, 0.012), kn - vec2(0.012, 0.012)) * 1800.0)), in1(length(kn) - 0.032, 0.004)); return col; }',
-        'void main(){ if (a < 0.004) discard; vec2 p = v * vec2(5.8333, 4.1667); if (length(p * vec2(0.9, 1.0)) > 1.9) discard; vec3 col = k < 1.5 ? choir(p) : k < 2.5 ? wren(p) : sorrel(p);',
+        // ECHO: an engineer in the exchange, the helmet and visor of the paintings, a wall of line lamps behind; one lamp has been lit for a hundred years
+        'vec3 echo(vec2 p){ vec3 cy = vec3(0.16, 0.86, 1.0);',
+        '  vec3 col = mix(vec3(0.004, 0.012, 0.030), vec3(0.018, 0.060, 0.100), smoothstep(-1.1, 1.0, p.y)) + cy * 0.13 * exp(-length((p - vec2(0.0, 0.2)) * vec2(1.0, 0.8)) * 1.9) * (0.7 + 0.6 * vn(p * 2.2 + vec2(t * 0.08, -t * 0.05)));',
+        '  vec2 g = p * vec2(15.0, 11.0), id = floor(g), c = fract(g) - 0.5; float rack = step(0.10, fract(p.x * 1.55 + 0.45)); col *= 0.62 + 0.38 * rack; float h = h21(id), on = step(0.62, h) * (0.35 + 0.65 * step(0.45, fract(h * 9.0 + t * (0.10 + h * 0.25))));',
+        '  float lamp = exp(-dot(c, c) * 42.0) + 0.16 * exp(-dot(c, c) * 9.0); col += cy * lamp * on * rack * 0.62; float mine = step(abs(id.x + 6.0), 0.1) * step(abs(id.y - 2.0), 0.1); col += vec3(1.0, 0.30, 0.22) * (exp(-dot(c, c) * 26.0) + 0.45 * exp(-dot(c, c) * 7.0)) * mine * (0.75 + 0.25 * sin(t * 1.6));',
+        '  float rr = length(p - vec2(0.0, 0.10)); col += cy * 0.10 * smoothstep(0.93, 1.0, sin(rr * 16.0 - t * 1.5)) * smoothstep(1.5, 0.35, rr) * (0.5 + talk);',      // the signal, going out
+        '  vec2 q = p - vec2(sin(t * 0.33) * 0.010, 0.06 + sin(t * 0.9) * 0.006); q -= vec2(look.x, -look.y) * 0.012; float ax = abs(q.x); vec2 m = vec2(ax, q.y);',
+        '  float dome = sm(el(q, vec2(0.0, 0.10), vec2(0.265, 0.285)), el(q, vec2(0.0, -0.14), vec2(0.165, 0.215)), 0.08); float crest = min(cap(q, vec2(0.02, 0.30), vec2(0.20, 0.60), 0.040 * smoothstep(0.64, 0.24, q.y)), min(cap(q, vec2(0.13, 0.26), vec2(0.38, 0.50), 0.036 * smoothstep(0.54, 0.20, q.y)), cap(q, vec2(0.20, 0.14), vec2(0.45, 0.31), 0.030 * smoothstep(0.36, 0.10, q.y)))); float aer = min(cap(q, vec2(-0.232, 0.02), vec2(-0.262, 0.56), 0.009), el(q, vec2(-0.235, 0.0), vec2(0.045, 0.095))); float helm = min(min(dome, crest), aer);',
+        '  float neck = bx(q, vec2(0.0, -0.38), vec2(0.12, 0.12)), chest = sm(el(q, vec2(0.0, -1.02), vec2(0.52, 0.60)), el(m, vec2(0.50, -0.68), vec2(0.27, 0.24)), 0.05); float body = min(neck, chest), fig = min(helm, body), inside = in1(fig, 0.006);',
+        '  float pl = vn(vec2(ax * 9.0, q.y * 7.0)); vec3 f = vec3(0.004, 0.006, 0.010) * (0.6 + pl); f += vec3(0.050, 0.075, 0.110) * exp(-pow(length((q - vec2(-0.10, 0.27)) * vec2(1.0, 1.7)) * 6.5, 2.0)) * in1(dome, 0.02); f += vec3(0.020, 0.032, 0.050) * exp(-pow((el(m, vec2(0.50, -0.68), vec2(0.27, 0.24)) + 0.07) * 22.0, 2.0)) * step(-0.72, q.y) * pl;',
+        '  float seam = exp(-pow((ax - 0.045 - 0.10 * smoothstep(0.1, 0.42, q.y)) * 120.0, 2.0)) * step(0.17, q.y) + exp(-pow((m.y + 0.62 - ax * 0.55) * 90.0, 2.0)) * step(m.y, -0.4) + exp(-pow((el(m, vec2(0.50, -0.68), vec2(0.21, 0.18))) * 80.0, 2.0)) * step(0.34, ax) * step(m.y, -0.55);',
+        '  f += cy * seam * (0.16 + 0.10 * sin(t * 1.1)) * in1(fig, 0.02);',
+        '  float top = 0.030 + ax * 0.62, bot = -0.205 + ax * 0.92; float vis = max(max(q.y - top, bot - q.y), ax - 0.205); float vi = in1(vis, 0.005), vo = exp(-abs(vis) * 75.0);',      // the visor: a blade of light
+        '  float wave = (vn(vec2(q.x * 26.0, t * 7.0)) - 0.5) * (0.015 + 0.20 * talk) * smoothstep(0.20, 0.0, ax); float line = exp(-abs(q.y - (-0.052 + ax * 0.70) - wave) * 95.0);',
+        '  f = mix(f, vec3(0.006, 0.090, 0.130) + cy * (0.14 + 0.9 * line * (0.55 + 0.6 * talk)), vi); f += cy * vo * 0.85 * in1(dome, 0.02);',
+        '  float rim = smoothstep(-0.026, -0.002, fig) * inside; f += mix(cy, vec3(0.62, 0.34, 1.0), smoothstep(-0.1, 0.35, q.x)) * rim * 0.42 * smoothstep(-1.1, 0.1, q.y);',
+        '  col = mix(col, f, inside); col += cy * 0.20 * exp(-max(vis, 0.0) * 9.0) * (0.75 + 0.5 * talk);',
+        '  return mix(col, col * vec3(1.12, 1.02, 0.92) + vec3(0.03, 0.025, 0.02), warm); }',
+        'void main(){ if (a < 0.004) discard; vec2 p = v * vec2(5.8333, 4.1667); if (length(p * vec2(0.9, 1.0)) > 1.9) discard; vec3 col = k < 1.5 ? choir(p) : k < 2.5 ? wren(p) : k < 3.5 ? sorrel(p) : echo(p);',
         '  col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(1.0, 0.18, 0.22), dread * 0.28); col *= 1.0 - dark * 0.55; float n = a > 0.98 ? 0.5 : fbm(p * 2.6 + 3.0); float edge = smoothstep(1.9, 1.15, length(p * vec2(0.9, 1.0))); float al = smoothstep(n - 0.14, n + 0.14, a * 1.3 - 0.15);',
         '  gl_FragColor = vec4(col * (0.35 + 0.65 * smoothstep(1.9, 0.5, length(p))), al * edge); }'].join('\n'),
     });
