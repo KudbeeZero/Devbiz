@@ -328,9 +328,9 @@ await block('living-stage', async () => {
   const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]);
   const blinked = await until(() => ABY.Scene.probe().blink > 0.3);
   const cast = {};
-  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['ECHO', 'es2_a']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
+  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['ECHO', 'es2_a'], ['HOLE', 'ys2_a']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
   await go('vey_come'); const back = await until(() => { const p = ABY.Scene.probe(); return !p.who && p.whoA < 0.1 && p.artA > 0.9; });
-  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel, the drowned and ECHO each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
+  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel, the drowned, ECHO and the Eye behind its keyhole each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
   await go('unknown_who'); const red = await until(() => ABY.Scene.probe().red > 0.9); await go('vey_come'); const calm = await until(() => ABY.Scene.probe().red < 0.1);
   rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
   // a painting takes the whole stage, each scene its own, and gives it back
@@ -1644,6 +1644,22 @@ await block('the-minute-ui', async () => {
     seen.map(x => x.who).join(', ') + ' tell it in turn; the clock reads ' + [...new Set(seen.map(x => x.clock))].join(' / ') + '; back at the open door with nothing changed, and it is not offered again');
   await at(pg, 'd2_name', { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: {} }); const g0 = await st(), g1 = await step('The Guardian\u2019s end', 'gs2_a'), g2 = await step(g1.chips[0], 'gs2_b'), g3 = await step(g2.chips[0], 'd2_name');
   rec('corvin-side-ui', g1.who === 'Guardian' && g1.stamps.some(t => /At the door/.test(t)) && /CORVN/.test(g2.text) && g3.stats === g0.stats && g3.flags === 'gs_d2' && g3.chips.length === g0.chips.length - 1, 'on Day Two the Guardian tells what he did with his name, at the door, and back with nothing changed');
+  await ctx.close();
+});
+
+await block('keyhole-ui', async () => {
+  // the last two voices: the Eye behind its keyhole (Day Three, asleep at last) and the Choir with the door open (Day Seven). Each keeps its own contact, room and stamp, and she comes back
+  // with nothing changed. Day Seven's list is long there, and a long choice must show all its words on a landscape phone (the list scrolls; it never squeezes a choice)
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'keyhole'); await wake(pg); await openMessages(pg);
+  const st = () => pg.evaluate(() => { const s = ABY.game.state; return { stats: [s.heart, s.trust, s.dread, s.bat].join(), flags: Object.keys(s.flags).sort().join(), chips: [...document.querySelectorAll('#replies .chip')].map(c => c.textContent), stamps: [...document.querySelectorAll('#thread .stamp')].map(e => e.textContent), text: document.getElementById('thread').textContent, who: document.getElementById('mName').textContent, room: ABY.Audio.roomKey }; });
+  const step = async (label, node) => { await tapChip(pg, label); await pg.waitForFunction(n => ABY.game.state.node === n && !ABY.game.delivering, node, { timeout: 15000 }); return st(); };
+  for (const [name, from, label, a, flag, who, room, stamp, words] of [['eye-side-ui', 'd3_lull_win', 'what it dreamed', 'ys3', 'ys_d3', 'No Caller ID', 'EYE', /At the keyhole/, /still waiting/], ['choir-side-ui', 'd7_rite_win', 'who it was that came in late', 'hs7', 'hs_d7', 'Everyone Before You', 'CHOIR', /The other end/, /ring them anyway/]]) {
+    await at(pg, from, { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: {} }); const s0 = await st(), s1 = await step(label, a + '_a'), s2 = await step(s1.chips[0], a + '_b'); await pg.screenshot({ path: join(OUT, name + '.png') }); const s3 = await step(s2.chips[1], from);
+    rec(name, s1.who === who && s2.who === who && s2.room === room && s1.stamps.some(t => stamp.test(t)) && words.test(s2.text) && s3.stats === s0.stats && s3.flags === flag && s3.chips.length === s0.chips.length - 1, who + ' tells it from ' + from + ' (' + s0.chips.length + ' choices there), and back with nothing changed');
+  }
+  await pg.setViewportSize({ width: 844, height: 390 }); await at(pg, 'd7_rite_win', { mem: 2, bat: 40, flags: {} });
+  const cut = await pg.evaluate(() => [...document.querySelectorAll('#replies .chip')].map(c => [c.scrollHeight, c.clientHeight, c.textContent])), bad = cut.filter(c => c[0] > c[1] + 1);
+  rec('no-choice-is-cut-off', cut.length === 4 && !bad.length, cut.length + ' choices on a landscape phone, each shows all its words' + (bad.length ? ' | CUT ' + bad.map(c => c.join('/')).join(', ') : ''));
   await ctx.close();
 });
 

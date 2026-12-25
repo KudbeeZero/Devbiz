@@ -80,7 +80,7 @@ ABY.Alive = (function () {
   };
 
   // ---- 2. who is talking ----
-  L.KIND = { CHOIR: 1, WREN: 2, SORREL: 3, ECHO: 4 };
+  L.KIND = { CHOIR: 1, WREN: 2, SORREL: 3, ECHO: 4, HOLE: 5 };   // HOLE is the Eye at home, behind its keyhole (thread 'eye'); everywhere else it borrows the Queen's face
   L.presence = function (T) {
     return new T.ShaderMaterial({
       transparent: true, depthWrite: false,
@@ -176,7 +176,19 @@ ABY.Alive = (function () {
         '  float rim = smoothstep(-0.026, -0.002, fig) * inside; f += mix(cy, vec3(0.62, 0.34, 1.0), smoothstep(-0.1, 0.35, q.x)) * rim * 0.42 * smoothstep(-1.1, 0.1, q.y);',
         '  col = mix(col, f, inside); col += cy * 0.20 * exp(-max(vis, 0.0) * 9.0) * (0.75 + 0.5 * talk);',
         '  return mix(col, col * vec3(1.12, 1.02, 0.92) + vec3(0.03, 0.025, 0.02), warm); }',
-        'void main(){ if (a < 0.004) discard; vec2 p = v * vec2(5.8333, 4.1667); if (length(p * vec2(0.9, 1.0)) > 1.9) discard; vec3 col = k < 1.5 ? choir(p) : k < 2.5 ? wren(p) : k < 3.5 ? sorrel(p) : echo(p);',
+        // the keyhole: a door in the dark, an iron plate, and behind the hole something pressed so close that all of it is one wet red eye
+        'vec3 hole(vec2 p){ float gr = fbm(vec2(p.x * 7.0, p.y * 0.8 + 4.0)); vec3 col = mix(vec3(0.030, 0.014, 0.012), vec3(0.095, 0.045, 0.034), gr) * (0.55 + 0.6 * vn(vec2(p.x * 46.0, p.y * 2.0))); col *= 1.0 - 0.75 * exp(-pow(abs(abs(p.x) - 0.78) * 46.0, 2.0));',
+        '  vec2 q = p - vec2(0.0, 0.02); float disc = length(q - vec2(0.0, 0.15)) - 0.285, sl = max(abs(q.x) - mix(0.205, 0.075, smoothstep(-0.52, 0.10, q.y)), max(q.y - 0.10, -0.52 - q.y)); float kh = min(disc, sl), pd = min(length(q - vec2(0.0, 0.15)) - 0.43, sm(bx(q, vec2(0.0, -0.22), vec2(0.27, 0.44)), length(q - vec2(0.0, 0.15)) - 0.43, 0.08));',
+        '  float pi = in1(pd, 0.006); vec3 iron = vec3(0.060, 0.048, 0.058) * (0.55 + 0.9 * fbm(p * 11.0)) + vec3(0.17, 0.11, 0.13) * exp(-pow((pd + 0.016) * 75.0, 2.0)) * smoothstep(-0.7, 0.6, q.y - q.x * 0.5); vec2 s1 = q - vec2(0.0, 0.52), s2 = q - vec2(0.0, -0.605); float sc = min(length(s1), length(s2));',
+        '  iron = mix(iron, vec3(0.13, 0.10, 0.11) * (0.5 + 14.0 * max(s1.y * step(length(s1), 0.05), 0.0)), in1(sc - 0.026, 0.004)); col = mix(col, iron, pi); col *= 1.0 - 0.6 * (1.0 - pi) * exp(-max(pd, 0.0) * 16.0);',
+        '  vec2 e = q - vec2(0.0, 0.12); e -= vec2(look.x, -look.y) * 0.035 + vec2(vn(vec2(t * 0.55, 2.0)) - 0.5, vn(vec2(t * 0.5, 8.0)) - 0.5) * 0.050 * step(0.001, t); float r = length(e), an = atan(e.y, e.x);',
+        '  float vein = pow(1.0 - abs(fbm(vec2(an * 2.6 + 9.0, r * 5.0)) - 0.5) * 2.0, 9.0); vec3 b = mix(vec3(0.62, 0.44, 0.42), vec3(0.34, 0.12, 0.12), smoothstep(0.20, 0.55, r)); b = mix(b, vec3(0.60, 0.03, 0.05), vein * smoothstep(0.17, 0.34, r) * 0.85);',
+        '  float fib = 0.55 + 0.45 * vn(vec2(an * 21.0, r * 7.0)) + 0.35 * vn(vec2(an * 43.0, 3.0)); vec3 ir = mix(vec3(1.0, 0.36, 0.13), vec3(0.62, 0.03, 0.06), smoothstep(0.07, 0.19, r)) * fib; ir *= 1.0 - 0.75 * smoothstep(0.165, 0.200, r); b = mix(b, ir, smoothstep(0.203, 0.190, r));',
+        '  float pu = 0.074 + 0.030 * talk + 0.006 * sin(t * 0.8); b = mix(b, vec3(0.004, 0.0, 0.002), smoothstep(pu + 0.010, pu - 0.004, r)); vec2 c1 = (e - vec2(-0.062, 0.078)) * vec2(1.5, 1.0); b += vec3(1.0, 0.86, 0.66) * (exp(-dot(c1, c1) * 1700.0) + 0.35 * exp(-dot(e - vec2(0.07, -0.08), e - vec2(0.07, -0.08)) * 2600.0));',
+        '  float bl = t < 0.01 ? 0.0 : smoothstep(0.955, 0.985, abs(fract(t * 0.16) - 0.5) * 2.0); float lid = mix(0.40, -0.16, bl) - e.x * e.x * 0.55, low = mix(-0.60, -0.17, bl) + e.x * e.x * 0.5; vec3 skin = vec3(0.20, 0.055, 0.060) * (0.5 + 0.8 * fbm(p * 9.0)); b *= 0.45 + 0.55 * smoothstep(0.0, 0.16, lid - e.y); b = mix(b, skin, max(smoothstep(-0.008, 0.008, e.y - lid), smoothstep(-0.008, 0.008, low - e.y)));',
+        '  b *= 0.30 + 0.70 * smoothstep(0.0, -0.075, kh); float ki = in1(kh, 0.005); col = mix(col, b * 1.05, ki); col += vec3(0.85, 0.09, 0.08) * (exp(-max(kh, 0.0) * 15.0) * 0.26 + exp(-max(kh, 0.0) * 3.2) * 0.13) * (1.0 - ki) * (0.75 + 0.35 * sin(t * 1.1) + 0.5 * talk);',
+        '  return mix(col, col * vec3(1.10, 0.98, 0.86), warm); }',
+        'void main(){ if (a < 0.004) discard; vec2 p = v * vec2(5.8333, 4.1667); if (length(p * vec2(0.9, 1.0)) > 1.9) discard; vec3 col = k < 1.5 ? choir(p) : k < 2.5 ? wren(p) : k < 3.5 ? sorrel(p) : k < 4.5 ? echo(p) : hole(p);',
         '  col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(1.0, 0.18, 0.22), dread * 0.28); col *= 1.0 - dark * 0.55; float n = a > 0.98 ? 0.5 : fbm(p * 2.6 + 3.0); float edge = smoothstep(1.9, 1.15, length(p * vec2(0.9, 1.0))); float al = smoothstep(n - 0.14, n + 0.14, a * 1.3 - 0.15);',
         '  gl_FragColor = vec4(col * (0.35 + 0.65 * smoothstep(1.9, 0.5, length(p))), al * edge); }'].join('\n'),
     });
