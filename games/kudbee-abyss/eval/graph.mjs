@@ -28,7 +28,7 @@ function walkChecks() {
   const noWay = ids.filter(id => !N[id].ending && !N[id].song && open(id).length === 0);
   rec('story-no-dead-ends', noWay.length === 0, noWay.join(', ') || 'every scene has at least one choice that is always available');
   const sure = new Set(ids.filter(id => N[id].ending));
-  for (let ch = true; ch;) { ch = false; for (const id of ids) if (!sure.has(id) && (N[id].song ? ['song_win', 'song_fail', 'reconcile'].every(x => sure.has(x) || true) : /^hero_/.test(id) ? ABY.OPENINGS.every(o => sure.has(o)) : N[id].time ? open(id).some(c => c.next === '@back' || (/^(confide|holders|wren|sorrel|vey|war)$/.test(N[id].thread || '') && sure.has(c.next))) : open(id).some(c => c.next === '@back' ? false : sure.has(c.next)))) { sure.add(id); ch = true; } }
+  for (let ch = true; ch;) { ch = false; for (const id of ids) if (!sure.has(id) && (N[id].song ? ['song_win', 'song_fail', 'reconcile'].every(x => sure.has(x) || true) : /^hero_/.test(id) ? ABY.OPENINGS.every(o => sure.has(o)) : N[id].time ? open(id).some(c => c.next === '@back' || (/^(confide|holders|wren|sorrel|vey|echo|war)$/.test(N[id].thread || '') && sure.has(c.next))) : open(id).some(c => c.next === '@back' ? false : sure.has(c.next)))) { sure.add(id); ch = true; } }
   rec('story-always-finishable', ids.every(id => sure.has(id)), ids.filter(id => !sure.has(id)).join(', ') || 'from every scene the always-available choices reach an ending (' + sure.size + '/' + ids.length + ')');
 
   // REACHABILITY (a bounded search from the start, shallow first). Two states that behave the same are one state: a stat only matters up to
@@ -36,7 +36,7 @@ function walkChecks() {
   const READ = ['knew_name', 'crystal', 'ledger', 'vey_trusted', 'vey_doubt', 'truth', 'crown', 'sealed', 'lullaby', 'broken', 'rite_doors', 'rite_blood', 'rite_lull', 'rite_choir', 'read_names', 'rite_wake', 'told_truth', 'little_crown', 'crown_laid', 'bells_done', 'riff_done', 'eye_is_sorrel', 'named_eye', 'promised_sorrel', 'rite_seventh', 'board_out', 'vey3_hand', ...ABY.ENDING_IDS.filter(ABY.isFall).map(id => 'scar_' + id)];
   READ.push(...ABY.OBJECTS.flatMap(o => ['has_' + o.id, 'used_' + o.id]));
   READ.push(...ABY.LINK_IDS.map(l => 'link_' + l), 'ev_door', 'ev_line', 'ev_first', 'vey_known', 'refused_next',
-    ...ids.filter(id => N[id].time && !/^(confide|holders|wren|sorrel|vey|war)$/.test(N[id].thread || '')).flatMap(id => N[id].choices.map(c => c.set)), 'doubt', 'asked_eye', 'ally', 'skipped_doors', 'doubt2', 'first_page', 'knows_loop', 'wren_with');   // the clock's slips (seen once) and what they read   // the evidence board's deductions, and its once-only scenes
+    ...ids.filter(id => N[id].time && !/^(confide|holders|wren|sorrel|vey|echo|war)$/.test(N[id].thread || '')).flatMap(id => N[id].choices.map(c => c.set)), 'doubt', 'asked_eye', 'ally', 'skipped_doors', 'doubt2', 'first_page', 'knows_loop', 'wren_with');   // the clock's slips (seen once) and what they read   // the evidence board's deductions, and its once-only scenes
   READ.push(...ABY.BOND_FLAGS);   // a bond is counted from these, so the walk keeps states with different bonds apart
   // the flags that matter, as bits of a few integers: far cheaper than filtering a hundred names into a string for every one of two million states
   const READBIT = new Map([...new Set(READ)].map((f, i) => [f, i])), READWORDS = Math.ceil(READBIT.size / 31);
@@ -49,7 +49,7 @@ function walkChecks() {
     const n = N[s.node], out = [];
     if (n.ending) { const c = ABY.carry(s); if (c) out.push(c); return out; }                  // Day Two: an ending with a way on carries her into act two
     if (n.song) { out.push(ABY.songDone(s, true), ABY.songDone(s, false)); return out; }
-    for (const o of ABY.options(s)) { let t = ABY.choose(s, o.i); while (t && (N[t.node].beat || N[t.node].road)) { reach.add(t.node); t = ABY.choose(t, 0); } if (t) out.push(t); }   // a beat or a side road is a proven pass-through (checks `beats`, `side-roads`): step through it, so it costs the walk no statees
+    for (const o of ABY.options(s)) { let t = ABY.choose(s, o.i); while (t && (N[t.node].beat || N[t.node].road || N[t.node].time === 'line')) { reach.add(t.node); t = ABY.choose(t, 0); } if (t) out.push(t); }   // a beat, a side road or a trip to somebody else's side is a proven pass-through (checks `beats`, `side-roads`, `wren-side` and its kin: she comes back exactly as she left): step through it, so it costs the walk no statees
     const l = ABY.toggleLight(s); if (l !== s) out.push(l);
     return out.map(t => t.notes.length === s.notes.length ? t : pin(t));   // (no new clue, no new pair: flags are never taken back, so she was already pinned)
   };
@@ -312,7 +312,7 @@ function walkChecks() {
       LT.length + ' lines, one for each ending, from ' + new Set(LT.map(l => l.who)).size + ' voices; heard on all ' + ABY.OPENINGS.length + ' openings (after the "who were you" scene too) and nowhere else; a first journey hears none; no choice reads it; a save keeps it' + (shaped.length < LT.length ? ' | BAD ' + LT.filter(l => !shaped.includes(l)).map(l => l.id).join(', ') : '') + (read.length ? ' | READ BY ' + read.join(', ') : ''));
   }
 
-  for (const [cid, W, thread, speaker, who, min] of [['wren-side', ABY.WREN_SIDE, 'wren', 'WREN', 'Wren\'s end of the line', 4], ['sorrel-side', ABY.SORREL_SIDE, 'sorrel', 'SORREL', 'Sorrel\'s side of the door', 3], ['vey-side', ABY.VEY_SIDE, 'vey', 'VEY', 'just behind her, where Vey is', 3]]) { // two scenes told from her side, entered once from one scene of its own day and returning there. Every
+  for (const [cid, W, thread, speaker, who, min] of [['wren-side', ABY.WREN_SIDE, 'wren', 'WREN', 'Wren\'s end of the line', 4], ['sorrel-side', ABY.SORREL_SIDE, 'sorrel', 'SORREL', 'Sorrel\'s side of the door', 3], ['vey-side', ABY.VEY_SIDE, 'vey', 'VEY', 'just behind her, where Vey is', 3], ['echo-side', ABY.ECHO_SIDE, 'echo', 'ECHO', 'beside the bars, where ECHO is', 3]]) { // two scenes told from her side, entered once from one scene of its own day and returning there. Every
     // choice is free and adds nothing, so a round trip (flashlight on or off) leaves her exactly as she was, but for the once-only flag; no line
     // waits on the scene she leaves (it would be said twice), nothing else leads in, and both scenes are reached
     const lines = s => ABY.overnightFor(s).length, days = new Set(), bad = [];
@@ -362,7 +362,8 @@ function walkChecks() {
     // and a good ending's carry into the next day); the battery can die on any scene, so a blackout coda only needs its flag set on Day One
     const AUTO = ['dawn', 'song', 'echo', 'silence', 'crown', 'betrayal', 'hollow'], endsAt = id => !N[id].ending ? [] : N[id].ending === 'auto' ? AUTO : [N[id].ending];
     const into = {}; ids.forEach(id => (N[id].choices || []).forEach(c => { if (N[c.next] && N[c.next].time) (into[c.next] = into[c.next] || []).push(id); }));
-    const out = id => [...new Set([].concat(...(N[id].choices || []).map(c => c.next === '@back' ? (into[id] || []) : N[c.next] ? [c.next] : []), Object.values(N[id].songNext || {}).filter(x => N[x]), endsAt(id).map(e => ABY.ENDINGS[e] && ABY.ENDINGS[e].cont).filter(Boolean)))];
+    const home = (id, hops = 6) => (into[id] || []).flatMap(p => N[p].time && hops ? [p, ...home(p, hops - 1)] : [p]);   // (a trip of several scenes goes back to where the first was entered)
+    const out = id => [...new Set([].concat(...(N[id].choices || []).map(c => c.next === '@back' ? home(id) : N[c.next] ? [c.next] : []), Object.values(N[id].songNext || {}).filter(x => N[x]), endsAt(id).map(e => ABY.ENDINGS[e] && ABY.ENDINGS[e].cont).filter(Boolean)))];
     const leads = {}, endsFrom = (id) => { if (leads[id]) return leads[id]; const seen = new Set([id]), q = [id], got = new Set(); while (q.length) { const x = q.pop(); endsAt(x).forEach(e => got.add(e)); out(x).forEach(y => { if (!seen.has(y)) { seen.add(y); q.push(y); } }); } return (leads[id] = got); };
     const can = (f, end) => ids.some(id => reach.has(id) && (N[id].choices || []).some(c => c.set === f && (end === 'blackout' ? DAY(N[id].ch) === 0 : endsFrom(c.next === '@back' || !N[c.next] ? id : c.next).has(end))));
     const C = ABY.CODAS, bad = C.filter(c => !ABY.ENDINGS[c.end] || !ABY.SPEAKERS[c.who] || c.who === 'NARRATOR' || !c.text || !c.req || !c.req.flag || Object.keys(c.req).length !== 1 || !can(c.req.flag, c.end)).map(c => c.id);
@@ -790,7 +791,7 @@ function walkChecks() {
 // The walk is the slow part and depends only on the story and on this file, so its result is kept: an unchanged story re-checks instantly
 // (GRAPH_FRESH=1 forces a real walk). GRAPH_QUICK=1 walks a small slice and skips the checks that need the whole walk, for a fast look while editing.
 const here = dirname(fileURLToPath(import.meta.url));
-const NEEDS_FULL_WALK = new Set(['story-all-nodes-reachable', 'story-all-endings', 'hidden-choices', 'evidence-board', 'long-pairs', 'wren-side', 'sorrel-side', 'vey-side', 'overnight-messages', 'trust-ledger', 'badges-and-factions']);
+const NEEDS_FULL_WALK = new Set(['story-all-nodes-reachable', 'story-all-endings', 'hidden-choices', 'evidence-board', 'long-pairs', 'wren-side', 'sorrel-side', 'vey-side', 'echo-side', 'overnight-messages', 'trust-ledger', 'badges-and-factions']);
 export function graphChecks() {
   if (process.env.GRAPH_QUICK) { process.env.WALK_LIMIT = process.env.WALK_LIMIT || '60000'; return walkChecks().map(r => NEEDS_FULL_WALK.has(r.id) && !r.pass ? { ...r, pass: true, note: 'SKIPPED in quick mode (needs the full walk) | ' + r.note } : r); }
   const sum = createHash('sha256').update(readFileSync(resolve(here, '..', 'src', 'story.js'))).update(readFileSync(fileURLToPath(import.meta.url))).update(String(process.env.WALK_LIMIT || '')).digest('hex');

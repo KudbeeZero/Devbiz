@@ -79,6 +79,7 @@ ABY.Audio = (function () {
   var ROOMS = {                                                                                  // [filter, Hz, Q, gain, how fast it swells, how far (Hz)]
     WREN: [['highpass', 2600, 0.5, 0.020, 0.11, 500], ['lowpass', 420, 0.5, 0.045, 0.07, 120]], SORREL: [['lowpass', 240, 0.6, 0.060, 0.05, 60]],
     CHOIR: [['lowpass', 210, 2.5, 0.130, 0.16, 110], ['bandpass', 640, 5, 0.030, 0.09, 260]], EYE: [['bandpass', 190, 2.2, 0.120, 0.23, 90], ['bandpass', 2300, 6, 0.012, 0.31, 700]], NIGHT: [['bandpass', 330, 3, 0.070, 0.08, 150]],
+    ECHO: [['lowpass', 120, 3, 0.110, 0.05, 20], ['bandpass', 1050, 9, 0.016, 0.13, 260]],
   };
   A.roomKey = '';
   A.room = function (key) {
@@ -100,6 +101,7 @@ ABY.Audio = (function () {
     if (k === 'WREN') { for (var i = 0; i < 4; i++) A.tone(1400 + R() * 1600, 0.05, 'sine', 0.012, 900, R() * 1.8); if (R() < 0.25) A.noise(3.2, 0.06, 130, 55, 0.7); }                      // drops on the sill, sometimes far thunder
     else if (k === 'SORREL') { if (R() < 0.6) [5, 3, 5, 6, 5, 3, 2].slice(0, 4 + (R() * 4 | 0)).forEach(function (n, j) { A.tone(SCALE[n] * 1.5, 0.5, 'sine', 0.014, null, j * 0.42); }); else A.noise(0.9, 0.03, 900, 1500, 2); }   // humming, or a breath through the mouth
     else if (k === 'CHOIR') { [0, 1, 2].forEach(function (j) { var f = 130 + R() * 120; A.tone(f, 1.5 + R(), 'triangle', 0.018, f * (0.86 + R() * 0.2), j * 0.35 + R() * 0.3); }); for (var b = 0; b < 5; b++) A.tone(300 + R() * 300, 0.09, 'sine', 0.02, 900, 1.2 + b * 0.13); }   // voices under the water, then bubbles
+    else if (k === 'ECHO') { if (R() < 0.5) [0, 1].forEach(function (j) { A.tone(440, 0.42, 'sine', 0.010, null, j * 0.62); A.tone(480, 0.42, 'sine', 0.010, null, j * 0.62); }); else for (var h = 0; h < 4; h++) A.tone(620 + (R() * 5 | 0) * 110, 0.07, 'square', 0.004, null, h * 0.13); }   // a phone ringing in another building, or a number being dialled
     else if (k === 'EYE') { A.noise(1.7, 0.05, 1500, 2600, 3); A.noise(1.9, 0.045, 1800, 700, 3, 1.9); }                                                                                 // in, and out
     else { A.tone(1700 + R() * 300, 0.06, 'sine', 0.035, 760); if (R() < 0.3) A.tone(58, 1.6, 'triangle', 0.05, 44, 0.8); }
   };

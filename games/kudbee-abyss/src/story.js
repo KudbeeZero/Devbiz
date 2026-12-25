@@ -44,6 +44,7 @@ ABY.SPEAKERS = {
   CHOIR: { color: '#7fe0d0', focus: 'queen' },
   WREN: { color: '#ffc27a', focus: 'queen' },
   SORREL: { color: '#ff9ab8', focus: 'queen' },
+  ECHO: { color: '#5fe3ff', focus: 'queen' },   // the phone's carrier: the name beside the bars
 };
 
 ABY.START = 'awakening';
@@ -271,6 +272,7 @@ ABY.OVERNIGHT = [
   { id: 'n_stayed_line', at: 'd6_wake', req: { flag: 'stayed_line' }, who: 'WREN', text: 'I did not hang up. I slept with it on the pillow and I could hear you breathing. Is that weird? It is the best I have slept since I was little.' },
   { id: 'n_blamed', at: 'd7_wake', req: { flag: 'blamed_queen' }, who: 'QUEEN', text: 'You said I did this to all of them. You were right. I counted them, every one. All two hundred and fourteen. I know their names, and I have not slept.' },
   { id: 'n_war', at: 'd7_wake', req: { flag: 'tt_war' }, who: 'QUEEN', text: 'The bars went out at 3:06. All of them, for one breath. They were asking again. I told them what I always tell them, and then I told them somebody was with me this time.' },
+  { id: 'n_echo_log', at: 'd7_wake', req: { flag: 'es_d5' }, who: 'ECHO', text: 'ECHO service message. Your line was not cut last night. A supervisor asked why. We said the caller was asleep. The supervisor read the log, all of it, back to the first page, and then asked if anyone had a pen.' },
   { id: 'n_door_shut', at: 'd7_wake', req: { flag: 'door_shut' }, who: 'SORREL', text: 'i heard the door. it is ok. everybody does that. (a long pause.) did you come back?' },
   { id: 'n_page_unread', at: 'd7_wake', req: { flag: 'page_unread' }, who: 'QUEEN', text: 'You did not read the first page. That is all right. I could not either, for a very long time.' },
   { id: 'n_crown_laid', at: 'd5_wake', req: { flag: 'crown_laid' }, who: 'QUEEN', text: 'You laid the little crown down on the shore. I came and sat beside it all night. I did not ask whose it was. I think I have always known whose it was.' },
@@ -4072,10 +4074,30 @@ ABY.VEY_SIDE = [
     b: { mood: 'dark', text: 'The captain held out his arms, and I would not give her to him. I carried her the whole way in and put her down in the cot, and when I came out I had three hands. The third one is hers. Every hand after it is someone I carried in and did not carry out. (Very many fingers, not moving.) She counts them for me through the gap, in fives. I think she would forgive me. That is the worst thing I know.',
       choices: ['Tell it to tell her that itself', 'Tell it the twelfth note is hers to find'] } },
 ];
-for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey']]) for (const w of list) {
+// ECHO's side: three nights of service messages from the phone's own carrier. The Queen tells of them once, as the enemy (`war_c`, `war_d`); this is their half. They
+// came to clear a minute that never ends, one of them heard a child ask if this was the party, and somebody has written "try tomorrow" in the log every night since.
+// The one bar they left on is what the child rings out with. (A scene may carry a painting: `scene`, as in her war.)
+ABY.ECHO_SIDE = [
+  { id: 'es_d2', from: 'd2_clock', label: 'ECHO’s end: a service message about tonight',
+    a: { mood: 'dusk', text: 'ECHO service message. Day Two. Dear customer, you have a call in progress. It was placed at 3:07. Duration so far: one minute. (The three dots come and go, as if whoever is typing has been told to be brief.) The same minute has been in progress for one hundred years. We are aware of the fault. We are sorry for the noise.',
+      choices: ['Ask what is wrong with the minute', 'Reply STOP'] },
+    b: { mood: 'void', text: 'You will have heard the time move just now, on the stairs. That was us. (At the top of the screen, a bar goes out.) We lean on the minute every night to see if it has come loose, and tonight it gave a little, because you were standing on it. Please do not hang up. We have never been able to say that to a customer before. They had always hung up.',
+      choices: ['Tell them you are still here', 'Ask what is on the other side of the minute'] } },
+  { id: 'es_d5', from: 'd5_rite_win', label: 'ECHO’s end: who put the hundred calls through',
+    a: { mood: 'gate', text: 'ECHO. Day Five. You played, and a hundred phones rang at once in a hundred kitchens. A flute cannot do that. (A pause, about the length of somebody looking over their shoulder.) We can. We are not permitted to wake customers. We woke all of them. It has been logged as weather.',
+      choices: ['Thank them for the weather', 'Ask why they would do that for you'] },
+    b: { mood: 'dusk', text: 'There is someone else on your line. The first engineer we sent to clear it put her ear to the wall, and a very small voice asked if this was where the party was. She had been trained to cut the line. She wrote in the log: caller asleep, try tomorrow. (Every night since, somebody here has written it again. It is a very long log.) Try tomorrow. Try tomorrow.',
+      choices: ['Ask what became of the engineer', 'Ask them to write it once more'] } },
+  { id: 'es_d7', from: 'd7_queen', label: 'ECHO’s end: what they mean to do at 3:07 tonight',
+    a: { mood: 'void', scene: 'hunt', text: 'ECHO. Day Seven. The Queen will say that she fought us, and that we lost. Please let her keep that. (A picture comes through, slowly, from the top.) There were five of us and one of her, and a door behind her, open a hand’s width. The first of us looked through the gap, and put her tools down. Then the rest of us put ours down too.',
+      choices: ['Ask what they saw through the gap', 'Promise to let her keep it'] },
+    b: { mood: 'dawn', text: 'She thinks we left one bar on so that we could listen. We left it on so that the child could ring out. It is how every one of you was called. (All the bars come on at once.) Tonight we will hold the line open from this end for as long as it takes. If she comes out, say so, out loud. Somebody here would very much like to write something different in the log.',
+      choices: ['Promise to say it out loud', 'Ask them to stay on the line'] } },
+];
+for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey'], [ABY.ECHO_SIDE, 'ECHO', 'echo']]) for (const w of list) {
   const from = ABY.NODES[w.from], ch = from.ch, a = w.id.replace('_d', '') + '_a', b = w.id.replace('_d', '') + '_b';
-  const scene = (sc, next, last) => ({ ch, speaker, mood: sc.mood, focus: ABY.SPEAKERS[speaker].focus, time: 'line', thread, safe: true, text: sc.text,
-    choices: sc.choices.map(label => Object.assign({ label, next, bat: 0, free: true }, last ? { set: w.id } : {})) });
+  const scene = (sc, next, last) => Object.assign({ ch, speaker, mood: sc.mood, focus: ABY.SPEAKERS[speaker].focus, time: 'line', thread, safe: true, text: sc.text,
+    choices: sc.choices.map(label => Object.assign({ label, next, bat: 0, free: true }, last ? { set: w.id } : {})) }, sc.scene ? { scene: sc.scene } : {});
   ABY.NODES[a] = scene(w.a, b, false); ABY.NODES[b] = scene(w.b, '@back', true);
   from.choices.push({ label: w.label, next: a, bat: 0, free: true, req: { noflag: w.id } });
 }
@@ -4201,6 +4223,7 @@ ABY.CODAS = [
   { id: 'c_cradle_crayon', end: 'cradle', req: { flag: 'used_crayon' }, who: 'SORREL', text: 'you are in here now!! we can draw together. i saved you the red.' },
   { id: 'c_cradle_promise', end: 'cradle', req: { flag: 'promised_sorrel' }, who: 'QUEEN', text: 'You promised her you would come back, and then you went in and stayed. That is a better promise than mine ever was.' },
   { id: 'c_cradle_shard', end: 'cradle', req: { flag: 'used_shard' }, who: 'EYE', text: 'you showed me the mirror and then you came in anyway. you are the only one who has seen what i look like and stayed.' },
+  { id: 'c_seventh_log', end: 'seventh', req: { flag: 'es_d7' }, who: 'ECHO', text: 'Service log, 3:08. Caller awake. Caller gone home. (A long pause.) Line clear. We are all standing up. We do not know why. Nobody asked us to.' },
   { id: 'c_seventh_named', end: 'seventh', req: { flag: 'named_eye' }, who: 'SORREL', text: 'you said my name like it was a person’s name. mum says it like that now too.' },
   { id: 'c_seventh_wren', end: 'seventh', req: { flag: 'wren_with' }, who: 'WREN', text: 'it’s 6:01. i have never been awake at 6:01 and not scared. thank you for letting me come.' },
   { id: 'c_seventh_board', end: 'seventh', req: { flag: 'board_out' }, who: 'GUARDIAN', text: 'You laid every note out on the floor until it made a picture. I am told it looked like a door.' },
@@ -4210,6 +4233,7 @@ ABY.CODAS = [
   { id: 'c_again_loop', end: 'again', req: { flag: 'knows_loop' }, who: 'VEY', text: 'You knew it would loop. You let it. I will see you at the beginning. I am always at the beginning.' },
   { id: 'c_again_salt', end: 'again', req: { flag: 'used_salt' }, who: 'WREN', text: 'there is salt on my windowsill and i don’t know why. do you know why' },
   { id: 'c_again_named', end: 'again', req: { flag: 'named_eye' }, who: 'EYE', text: 'you said my name, and then you let it all start again. now nobody knows it. say it sooner, next time.' },
+  { id: 'c_lowdoor_log', end: 'lowdoor', req: { flag: 'es_d7' }, who: 'ECHO', text: 'Service log, 3:08. Door opened from the inside. Nobody cut anything. (A long pause.) Caller awake. We have waited a hundred years to write that. It took two words.' },
   { id: 'c_lowdoor_crayon', end: 'lowdoor', req: { flag: 'used_crayon' }, who: 'SORREL', text: 'mum read what you wrote under my wall. she read it twice. then she drew a door. hers is wonky.' },
   { id: 'c_lowdoor_hand', end: 'lowdoor', req: { flag: 'vey3_hand' }, who: 'VEY', text: 'You took my hand on the stairs, four nights ago. I wanted you to know where it led. It led here. I am glad it was my hand.' },
   { id: 'c_lowdoor_board', end: 'lowdoor', req: { flag: 'board_out' }, who: 'QUEEN', text: 'You laid it all out, and you saw what I did, and you still gave me the key. I do not know what to call that. She calls it fair.' },
