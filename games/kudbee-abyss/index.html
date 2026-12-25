@@ -161,7 +161,7 @@
   #replies { display:flex; flex-direction:column; gap:8px; padding:8px calc(14px + var(--sr)) 4px calc(14px + var(--sl)); opacity:0; transform:translateY(10px); transition:opacity .35s, transform .35s var(--ease); pointer-events:none; max-height:54cqh; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; } #replies.on { opacity:1; transform:none; pointer-events:auto; }
   /* a long list of choices (the Clock adds some) scrolls inside its own box, and fades at the bottom while there are more to see */
   #replies.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 26px), transparent); mask-image:linear-gradient(#000 calc(100% - 26px), transparent); }
-  .chip { width:100%; min-height:48px; padding:11px 18px; border-radius:999px; border:1.5px solid rgba(58,141,255,0.7); background:rgba(58,141,255,0.12); font:600 15px/1.25 var(--fd); text-align:left; transition:transform .2s var(--ease), background .2s; } .chip:hover,.chip:focus-visible { background:rgba(58,141,255,0.28); outline:none; transform:translateY(-1px); } .chip:active { transform:scale(0.98); }
+  .chip { flex:none; width:100%; min-height:48px; padding:11px 18px; border-radius:999px; border:1.5px solid rgba(58,141,255,0.7); background:rgba(58,141,255,0.12); font:600 15px/1.25 var(--fd); text-align:left; transition:transform .2s var(--ease), background .2s; } .chip:hover,.chip:focus-visible { background:rgba(58,141,255,0.28); outline:none; transform:translateY(-1px); } .chip:active { transform:scale(0.98); }
   /* portrait: the story always keeps a readable window (a long list of choices scrolls instead of squeezing the text to one line), and the choices are a little more compact */
   @container phone (max-aspect-ratio:21/20) { #thread { min-height:26cqh; } #replies { gap:6px; } .chip { min-height:44px; padding:9px 16px; font-size:14.5px; } }
   /* portrait: the grip at the top of the chat. Tap it, or drag it up, and the story takes most of the screen (the art keeps a strip at the top); tap or drag down to give the picture back. A phone held wide has no grip: the chat already sits beside the scene */
@@ -309,6 +309,11 @@
   #pre { position:absolute; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; background:var(--ink); transition:opacity .6s ease, visibility .6s; } #pre.done { opacity:0; visibility:hidden; pointer-events:none; } #pre.done .pl, #pre.done .bar2 { opacity:0; transition:opacity .15s ease; }
   #pre .pl { font:700 clamp(26px,6vw,36px)/1 var(--fd); letter-spacing:-0.02em; color:#fff; } #pre .pl em { font-style:normal; color:var(--violet); } #pre .bar2 { width:min(200px,60%); height:2px; background:rgba(255,255,255,0.12); overflow:hidden; } #pre .bar2 span { display:block; height:100%; width:40%; background:linear-gradient(90deg,var(--cyan),var(--violet)); animation:ld 1.1s ease-in-out infinite; } @keyframes ld { from { transform:translateX(-100%); } to { transform:translateX(260%); } }
   @media (prefers-reduced-motion: reduce) { .scr, .scr.on, .m, .note, #banner, .chip { transition:none; animation:none; } #unlock { animation:none; } .ebdg { animation:none; } #pre .bar2 span { animation:none; width:100%; } .m.typing i { animation:none; } }
+  /* ---- polish: a little depth on the glass, a gloss on the icons (no layout change) ---- */
+  .note, .widget, #dock { box-shadow:inset 0 1px 0 rgba(255,255,255,0.09), 0 14px 32px -16px rgba(0,0,0,0.75); }
+  .appi .ico { box-shadow:0 8px 20px -6px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 0 0 1px rgba(255,255,255,0.14); }
+  .chip { box-shadow:inset 0 1px 0 rgba(255,255,255,0.07); }
+  .chip:active { transform:scale(0.985); }
 </style>
 </head>
 <body>

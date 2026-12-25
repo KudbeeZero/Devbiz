@@ -4165,7 +4165,45 @@ ABY.CORVIN_SIDE = [
     b: { mood: 'dawn', text: 'So when she stepped, I stepped. A captain, in full plate, in the dark, by himself. (Something like a laugh, very rusty.) The music ran down, and she put her mouth to the keyhole and said: you’re not very good at it. I said, no, my lady. There was a pause, while that was considered. She said: again. We went on until it was light.',
       choices: ['Ask him to teach you the stamp', 'Leave the two of them to it'] } },
 ];
-for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey'], [ABY.ECHO_SIDE, 'ECHO', 'echo'], [ABY.CORVIN_SIDE, 'GUARDIAN', 'corvin']]) for (const w of list) {
+// The Eye's side: what it is to be behind the keyhole (Day Two when it asks for a morning, Day Three asleep at last, Day Six with the door shut on it again). It is not big; it is near.
+// The other eye it remembers is the Guardian's (`dt_d2_a`), and the count it dreams of is the one from the party.
+ABY.EYE_SIDE = [
+  { id: 'ys_d2', from: 'd2_want', label: 'Its end of the line: what it can see from there',
+    a: { mood: 'dark', text: 'my end of the line. day two. you keep wondering what i am looking at. i am not looking at very much. there is one place to look. it is low down, and the shape of a keyhole, and for as long as i have been anything i have been up against it. (The red draws back, to show you, and there is nothing behind it at all.) everything i know came through there, a little at a time.',
+      choices: ['Ask what came through', 'Put your own eye to it'] },
+    b: { mood: 'dusk', text: 'a candle, mostly. boots. once, somebody’s hand, hanging down, doing nothing, for a whole night. i learned the hand by heart. but there is only the one hole, and you have to press very close. (It is very close.) people see me and they say, how big it is. i do not think i am big. i think i am only near.',
+      choices: ['Tell it you had never thought of that', 'Do not step back'] } },
+  { id: 'ys_d3', from: 'd3_lull_win', label: 'Its end of the line: what it dreamed',
+    a: { mood: 'dusk', text: 'my end of the line. day three. you played, and i went out, like a light, and there was something on the other side of being awake. nobody told me there was anything there. (It is whispering. It is afraid of breaking it.) i had knees. i was under a table, and i could see everybody’s shoes, and none of them had thought of looking there yet. i was winning.',
+      choices: ['Ask what it was playing', 'Ask whose shoes they were'] },
+    b: { mood: 'dark', text: 'hiding. somebody was counting, out loud, in a nice voice. nine. eight. (You know that count. You have heard it from the other end.) i held my breath so i would not laugh. and then the counting stopped, and i waited to be found. that is the last bit. that is all of it. i woke up still waiting. do you think she forgot that we were playing?',
+      choices: ['Tell it that nobody forgot', 'Say it, very quietly: found you'] } },
+  { id: 'ys_d6', from: 'd6_shut', label: 'Its end of the line: the other eye',
+    a: { mood: 'dark', text: 'my end of the line. day six. you shut it, so i have gone back to the keyhole. i will tell you something about the keyhole. for the first ten years there was another eye in it. brown, with a lantern somewhere behind. we were this far apart. (It shows you. It is no distance.) i thought it was a mirror. i thought that was what i looked like: tired, and kind, and a little bit ashamed.',
+      choices: ['Ask where the other eye went', 'Tell it whose eye that was'] },
+    b: { mood: 'dusk', text: 'then one day it was not an eye any more. it was an ear. (The red goes very small.) i thought he was cross with me. it took me years to work out what an ear is for. so now i tell it things. what i can see. what i would like for my birthday. he never says anything. he never goes away. so you can shut the door, if you want to. i have got somebody on it.',
+      choices: ['Tell it he heard every word', 'Ask what it would like for its birthday'] } },
+];
+// The Choir's side: two hundred and fourteen people who had never been introduced (Day Four when the water goes down, Day Six when the first page is shaken, Day Seven with the door open).
+// Nobody holds them down: they hold on, hand over hand, up to Sorrel, and they sing so she can hear there is somebody on the other end of her.
+ABY.CHOIR_SIDE = [
+  { id: 'hs_d4', from: 'd4_choir_win', label: 'Under the water: what they did when it went down',
+    a: { mood: 'dusk', text: 'under the water, after. day four. you finished it, and the tide went out, and there we all were. (Dripping. A cough. Somebody laughing, much too loud.) we have been holding hands in the dark for a hundred years, love, all down the line, and not one of us had ever seen who was on either side. so the first thing we did was look. and then we were shy.',
+      choices: ['Ask who had been holding whom', 'Ask who spoke first'] },
+    b: { mood: 'dawn', text: 'a postman had been holding a duchess. there was a boy who was only minding the phone for his brother. (One voice, then another, each trying out being only one voice.) and somebody said, well. hello. i’m joan. and it went all down the line like that, two hundred and fourteen times. hello. hello. how do you do. a hundred years we had been singing together. nobody had ever thought to say.',
+      choices: ['Say hello to Joan', 'Tell them your name too'] } },
+  { id: 'hs_d6', from: 'd6_delete', label: 'Under the water: what you just shook',
+    a: { mood: 'dark', text: 'under the water. day six. that was you, then. the whole line swung. (Every voice a little out of breath.) we thought you should know how it is fixed. it is not a chain, whatever you were told. nobody is holding us down. we are holding on, each to the one above, hand over hand, all the way up. and at the very top there is a person of four, with both arms round a door handle.',
+      choices: ['Tell them you are sorry', 'Ask how long she can hold on'] },
+    b: { mood: 'dusk', text: 'she has never let go. not even to scratch her nose. (They go quiet, the way a house goes quiet around a sleeping child.) we used to sing because we were frightened. that was only the first few years. now we sing so that she can hear there is somebody on the other end of her. if she ever thought she was holding on to nothing, love, she might stop.',
+      choices: ['Hum it with them, once through', 'Promise not to shake it again'] } },
+  { id: 'hs_d7', from: 'd7_rite_win', label: 'Out of the water: who it was that came in late',
+    a: { mood: 'dusk', text: 'not under the water any more. day seven. we have been counting, because we like to. two hundred and fourteen. and then, somewhere in the second verse, there was one more: coming in late, a bit flat, very determined. (Two hundred and fourteen heads, turning round to look.) it was you, love. we budged up.',
+      choices: ['Apologise for being flat', 'Ask what they will do at six o’clock'] },
+    b: { mood: 'dawn', text: 'at six we are going to ring home. every one of us. there were such a lot of missed calls. (Somewhere among them, a thumb, finding a number it has never forgotten.) some of them will not connect. some of the houses are not there now. we have talked about it, and we are going to ring them anyway. somebody ought to hear a telephone at this hour and have it be good news.',
+      choices: ['Give them the phone first', 'Ask who Joan is going to ring'] } },
+];
+for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey'], [ABY.ECHO_SIDE, 'ECHO', 'echo'], [ABY.CORVIN_SIDE, 'GUARDIAN', 'corvin'], [ABY.EYE_SIDE, 'EYE', 'eye'], [ABY.CHOIR_SIDE, 'CHOIR', 'choir']]) for (const w of list) {
   const from = ABY.NODES[w.from], ch = from.ch, a = w.id.replace('_d', '') + '_a', b = w.id.replace('_d', '') + '_b';
   const scene = (sc, next, last) => Object.assign({ ch, speaker, mood: sc.mood, focus: ABY.SPEAKERS[speaker].focus, time: 'line', thread, safe: true, text: sc.text,
     choices: sc.choices.map(label => Object.assign({ label, next, bat: 0, free: true }, last ? { set: w.id } : {})) }, sc.scene ? { scene: sc.scene } : {});
@@ -4273,6 +4311,7 @@ ABY.CODAS = [
   { id: 'c_watched_marked', end: 'watched', req: { flag: 'marked' }, who: 'EYE', text: 'you looked at me once. now you look away. i keep the first one in the drawer and take it out when you are not looking. which is always.' },
   { id: 'c_watched_asked', end: 'watched', req: { flag: 'asked_eye' }, who: 'EYE', text: 'you asked me what i wanted. i did not know then. i know now. i want you to turn around.' },
   { id: 'c_watched_skip', end: 'watched', req: { flag: 'skipped_doors' }, who: 'GUARDIAN', text: 'You skipped the doors and then you looked away. I know that habit. I had it for a hundred years.' },
+  { id: 'c_names_joan', end: 'names', req: { flag: 'hs_d4' }, who: 'CHOIR', text: 'joan here. just joan. we are all out, and nobody is cold. the postman is seeing the duchess home. he says it’s on his round.' },
   { id: 'c_names_read', end: 'names', req: { flag: 'read_names' }, who: 'CHOIR', text: 'you said us. every one. two hundred and fourteen, and then quiet. we did not know quiet could sound like our own names.' },
   { id: 'c_names_refused', end: 'names', req: { flag: 'refused_next' }, who: 'EYE', text: 'you would not write a name on the line, so the book had nothing left to eat. it closed hungry. good.' },
   { id: 'c_names_door', end: 'names', req: { flag: 'corvin_door' }, who: 'GUARDIAN', text: 'The book is shut and my door is open. I have not gone through it yet. I wanted to tell you first.' },
@@ -4294,8 +4333,10 @@ ABY.CODAS = [
   { id: 'c_cradle_crayon', end: 'cradle', req: { flag: 'used_crayon' }, who: 'SORREL', text: 'you are in here now!! we can draw together. i saved you the red.' },
   { id: 'c_cradle_promise', end: 'cradle', req: { flag: 'promised_sorrel' }, who: 'QUEEN', text: 'You promised her you would come back, and then you went in and stayed. That is a better promise than mine ever was.' },
   { id: 'c_cradle_shard', end: 'cradle', req: { flag: 'used_shard' }, who: 'EYE', text: 'you showed me the mirror and then you came in anyway. you are the only one who has seen what i look like and stayed.' },
+  { id: 'c_seventh_found', end: 'seventh', req: { flag: 'ys_d3' }, who: 'EYE', text: 'somebody got to one, and opened the door, and got down on her knees to look, and said: found you. i had the best place. nobody else had ever thought of it.' },
   { id: 'c_seventh_log', end: 'seventh', req: { flag: 'es_d7' }, who: 'ECHO', text: 'Service log, 3:08. Caller awake. Caller gone home. (A long pause.) Line clear. We are all standing up. We do not know why. Nobody asked us to.' },
   { id: 'c_seventh_click', end: 'seventh', req: { flag: 'tt_minute' }, who: 'SORREL', text: 'i put it down. it goes click. that’s all it ever needed, one click. then i went and blew them out, all four, in one go. i had LOADS of breath.' },
+  { id: 'c_seventh_rang', end: 'seventh', req: { flag: 'hs_d7' }, who: 'CHOIR', text: 'we all rang at once and the exchange fell over. then one of them picked up. she said, who is this, at this hour? and he said, it’s me, mum. i’m on my way.' },
   { id: 'c_seventh_named', end: 'seventh', req: { flag: 'named_eye' }, who: 'SORREL', text: 'you said my name like it was a person’s name. mum says it like that now too.' },
   { id: 'c_seventh_wren', end: 'seventh', req: { flag: 'wren_with' }, who: 'WREN', text: 'it’s 6:01. i have never been awake at 6:01 and not scared. thank you for letting me come.' },
   { id: 'c_seventh_board', end: 'seventh', req: { flag: 'board_out' }, who: 'GUARDIAN', text: 'You laid every note out on the floor until it made a picture. I am told it looked like a door.' },
