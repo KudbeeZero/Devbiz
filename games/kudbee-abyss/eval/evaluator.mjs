@@ -23,9 +23,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // eval/parallel.mjs runs every block, spread over several processes by how long each took last time (EVAL_TIMES = where this run writes that).
 // A block that throws is a FAIL with its error, and the rest still run.
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',').map(x => x.trim()).filter(Boolean)) : null, want = (name) => !ONLY || ONLY.has(name), TIMES = {};
+// The blocks that look at the 3D stage get the real library; every other flow runs on the picture fallback, because a machine with no graphics card draws the
+// stage in software and plays the songs in slow motion (four song blocks time out). GL=1 gives it to all of them.
+const GL = new Set(['desktop', 'scares-3d', 'living-stage', 'graphics', 'robustness']); let NOW = '';
 async function block(name, fn) {
   if (!want(name)) return;
-  const t = Date.now();
+  const t = Date.now(); NOW = name;
   try { await fn(); } catch (e) { rec('block-' + name, false, 'crashed: ' + String((e && e.message) || e).split('\n')[0].slice(0, 240)); }
   TIMES[name] = (TIMES[name] || 0) + Date.now() - t;
 }
@@ -104,7 +107,7 @@ async function open(opts = {}, tag = '', { cdn = true, pre, keepBoot } = {}) {
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(tag + ' ' + e.message)); pg.on('console', x => { if (x.type() === 'error' && !NOISE.test(x.text())) errs.push(tag + ' ' + x.text().slice(0, 140)); });
   await pg.route('https://fonts.*/**', r => r.abort());
-  if (cdn && THREE_PATH) await pg.route('https://cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, path: THREE_PATH }));
+  if (cdn && THREE_PATH && (GL.has(NOW) || process.env.GL)) await pg.route('https://cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, path: THREE_PATH }));
   else await pg.route('https://cdnjs.cloudflare.com/**', r => r.abort());
   if (!opts.guide) await pg.addInitScript(`try { if (!localStorage.getItem('kudbee.abyss.v2')) localStorage.setItem('kudbee.abyss.v2', '{"guided":true}'); } catch (e) {}`);   // the first-run guide has its own check; every other flow starts past it
   if (!opts.beats) await pg.addInitScript('window.__abySkipBeats = true;');   // beats are pure pass-throughs: flows walk through them to the scene they mean; the beats block plays them
@@ -315,6 +318,32 @@ await block('scares-3d', async () => {
     }
     await ctx.close();
   }
+});
+await block('living-stage', async () => {
+  // the painting is alive and the stage belongs to whoever is talking (src/alive.js): needs the real 3D library
+  if (!THREE_PATH) return skip('living-stage', 'no 3D library here');
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'living'); await wake(pg);
+  const probe = () => pg.evaluate(() => ABY.Scene.probe()), until = (fn, arg) => pg.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
+  const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]);
+  const blinked = await until(() => ABY.Scene.probe().blink > 0.3);
+  const cast = {};
+  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
+  await go('vey_come'); const back = await until(() => { const p = ABY.Scene.probe(); return !p.who && p.whoA < 0.1 && p.artA > 0.9; });
+  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel and the drowned each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
+  await go('unknown_who'); const red = await until(() => ABY.Scene.probe().red > 0.9); await go('vey_come'); const calm = await until(() => ABY.Scene.probe().red < 0.1);
+  rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
+  // the torch: in a dark scene a thumb on the stage aims it, a tap on the messages does not
+  await go('vault_1', { light: true }); await until(() => { const p = ABY.Scene.probe(); return p.night > 0.95 && p.torch > 0.95; }); await sleep(1200);
+  const b0 = await probe(); await pg.touchscreen.tap(330, 130); await sleep(1800); const b1 = await probe(); await pg.touchscreen.tap(60, 560); await sleep(1500); const b2 = await probe();
+  const dx = b1.beam[0] - b0.beam[0], drift = Math.abs(b2.beam[0] - b1.beam[0]);
+  rec('torch-follows-the-thumb', b0.night > 0.95 && dx > 0.5 && drift < 0.45, 'the beam moved ' + dx.toFixed(2) + ' to the thumb and ' + drift.toFixed(2) + ' when the messages were tapped');
+  await go('spire'); await sleep(1500); await go('d5_dawn'); await sleep(600); await pg.evaluate(() => { ABY.Scene.setSpeaker(''); ABY.Scene.setFocus('gate'); }); await sleep(1500);
+  const end = await probe();
+  rec('shaders-compile', end.bad === 0 && end.programs >= 6, end.programs + ' shader programs, ' + end.bad + ' refused');
+  await ctx.close();
+  const still = await open({ ctx: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' } }, 'living-still'); await wake(still.pg); await sleep(3500);
+  const s1 = await still.pg.evaluate(() => ABY.Scene.probe()); rec('living-stage-holds-still', s1.t === 0 && s1.blink === 0, 'reduced motion: the painting does not move or blink');
+  await still.ctx.close();
 });
 await block('boot', async () => {
   // power-on: the phone boots under the studio's name, never blocks a tap, then is gone

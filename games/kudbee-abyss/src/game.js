@@ -165,7 +165,7 @@
     var n = N[id] || N[ABY.START]; id = N[id] ? id : ABY.START; G.node = n; G.state.node = id; G.delivering = true; G.fast = false;
     // the Clock: a flashback or flash-forward is announced when she goes in, and the glass settles when she comes out
     if (!fromLog) { if (n.time && !G.slip) { var ts = n.time === 'line' ? (n.thread === 'sorrel' ? '\u21C4 Behind the door \u00B7 Sorrel' : n.thread === 'vey' ? '\u21C4 Just behind you \u00B7 Vey' : '\u21C4 The other end of the line \u00B7 Wren') : n.time === 'past' ? '\u21BA Flashback \u00B7 the clock runs back' : '\u21BB Flash-forward \u00B7 the clock runs ahead'; bubble('stamp', '', ts); entry('stamp', '', ts, id); ABY.Audio.sfx(n.time === 'line' ? 'ring' : n.time === 'past' ? 'rewind' : 'forward'); buzz(40); } else if (!n.time && G.slip) { var te = G.slip === 'line' ? '\u2014 back on your end \u2014' : '\u2014 the clock settles \u2014'; bubble('stamp', '', te); entry('stamp', '', te, id); ABY.Audio.sfx('ding'); } } G.slip = n.time || '';
-    contact(n.speaker); ABY.Scene.setMood(n.mood); ABY.Scene.setEye(n.img === 'eye'); ABY.Scene.setFocus(n.focus); ABY.Audio.pad(n.mood); world();
+    contact(n.speaker); ABY.Scene.setMood(n.mood); ABY.Scene.setSpeaker(n.ending ? '' : n.speaker); ABY.Scene.setNight(!!n.dark && !n.ending); ABY.Scene.setEye(n.img === 'eye' || (n.speaker === 'EYE' && n.mood === 'throne')); ABY.Scene.setFocus(n.focus); ABY.Audio.pad(n.mood); world();
     // an ending: the people she met get the last word (ABY.CODAS, for what she did) while the thread is still on screen, then the gate and the card
     var codas = n.ending && !fromLog ? ABY.codasFor(ABY.endingOf(G.state), G.state) : []; if (n.ending && !codas.length) return finale();
     if (n.dark && !n.ending && !G.state.light && !fromLog) { bubble('sys', '', DARK_HINT); entry('sys', '', DARK_HINT, id); }
@@ -181,7 +181,7 @@
       var typing = document.createElement('div'); typing.className = 'm typing'; typing.innerHTML = '<i></i><i></i><i></i>'; $('thread').appendChild(typing); scrollEnd(true);
       var it = items[i];
       wait(380 + it.text.length * 9 > 1500 ? 1500 : 380 + it.text.length * 9, function () {
-        typing.remove(); var narr = it.who === 'NARRATOR', b = bubble(narr ? 'sys' : 'in', it.who, it.text); entry(narr ? 'sys' : 'in', it.who, it.text, id);
+        typing.remove(); ABY.Scene.speak(); var narr = it.who === 'NARRATOR', b = bubble(narr ? 'sys' : 'in', it.who, it.text); entry(narr ? 'sys' : 'in', it.who, it.text, id);
         if (it.who !== cur) { cur = it.who; contact(cur); }
         if (i === 0 && !fromLog && !n.ending) { if (n.scare) scare(n.scare); if (n.img) { photo(n.img); entry('img', '', n.img, id); } } if (G.state.dread >= 4) corrupt(b, it.text);
         if (it.fx === 'flicker') { fx($('screen'), 'flicker', 1400); ABY.Audio.sfx('click'); buzz([10, 60, 10, 60, 10]); }   // an installed app arrives as itself: the torch stutters, an old call rings, the glass glitches
@@ -217,7 +217,7 @@
   function scare(type) {
     var sc = $('screen');
     if (type === 'jump') { ABY.Audio.sfx('jump'); buzz([70, 40, 110]); fx(sc, 'jump', 700); ABY.Scene.burst(240, 300, 0xff3050, 40, 5); }
-    else if (type === 'glitch') { ABY.Audio.sfx('glitch'); buzz([15, 25, 15, 25, 30]); fx(sc, 'glitch', 900); }
+    else if (type === 'glitch') { ABY.Audio.sfx('glitch'); buzz([15, 25, 15, 25, 30]); ABY.Scene.tear(); fx(sc, 'glitch', 900); }
     else if (type === 'eye') { ABY.Audio.sfx('eyes'); buzz([40, 70, 40, 70, 90]); fx(sc, 'eyeflash', 2600); }
     else if (type === 'blackout') { ABY.Audio.sfx('blackfx'); buzz([220, 70, 140]); var b = $('blackout'); b.classList.add('on'); setTimeout(function () { b.classList.remove('on'); }, reduced && !G.calm ? 500 : 2200); }
     else { ABY.Audio.sfx('whisper'); fx(sc, 'flick', 1100); }                     // whisper
@@ -255,7 +255,7 @@
   // ---- the end: the gate opens, then the memory ----
   function finale() {
     var id = ABY.endingOf(G.state), E = ABY.ENDINGS[id]; G.ending = id; G.delivering = false; stopRing();
-    P.lockAll(true); document.body.classList.add('finale'); ABY.Scene.setStage('chat', 1); ABY.Scene.setGate(id); ABY.Scene.setMood(E.mood); ABY.Scene.setFocus('gate'); ABY.Scene.openGate(true);
+    P.lockAll(true); document.body.classList.add('finale'); ABY.Scene.setStage('chat', 1); ABY.Scene.setSpeaker(''); ABY.Scene.setNight(false); ABY.Scene.setGate(id); ABY.Scene.setMood(E.mood); ABY.Scene.setFocus('gate'); ABY.Scene.openGate(true);
     P.setSignal(E.mood); ABY.Audio.sfx(id); buzz(ABY.isFall(id) ? [90, 60, 70, 90, 50, 120, 30] : [30, 60, 30, 60, 60]); if (id === 'blackout') { $('blackout').classList.add('on'); setTimeout(function () { $('blackout').classList.remove('on'); }, reduced && !G.calm ? 400 : 2400); } ABY.Scene.burst(240, 300, 0xffd34d, 60, 4.5);
     var stB = ABY.storeOpen(storeMeta()); G.credit = credits(G.state); if (id === 'seventh') { G.epi = ABY.bondSnap(G.state); G.epiSeen = false; }
     var first = !G.found[id]; G.found[id] = 1; G.lastEnd = id; G.lean = ABY.leaning(G.state); var gain = ABY.badgesFor(G.found, G.state, G.deduced).filter(function (b) { return !G.badges[b]; }); gain.forEach(function (b) { G.badges[b] = 1; }); G.run = false; var nx = ABY.isFall(id) ? (G.wakes > 0 && G.cp ? { kind: 'wake', id: id } : null) : (E.cont && ABY.carry(G.state) ? { kind: 'carry', id: id, state: ABY.carry(G.state) } : null); G.pend = nx; bubble('stamp', '', '— end —', true); G.log = []; save(); if (first) P.badge('gallery', 1);
@@ -624,7 +624,11 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 
   // ---- input ----
-  $('screen').addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; var r = $('screen').getBoundingClientRect(); ABY.Scene.pointer(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2); });
+  // the stage follows the hand: a mouse as it moves, a thumb while it is down (she looks at it, and it aims the torch in a dark scene)
+  ['pointermove', 'pointerdown'].forEach(function (type) { $('screen').addEventListener(type, function (e) {
+    var r = $('screen').getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - 0.5) * 2, y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    ABY.Scene.pointer(x, y); if (P.screen === 'msg' && !(e.target.closest && e.target.closest('#sheet, .bar, button'))) ABY.Scene.aimTorch(x, y);
+  }, { passive: true }); });
   document.addEventListener('pointerdown', function () { ABY.Audio.init(); ABY.Audio.pad(G.node ? G.node.mood : 'void'); }, { once: true });
   $('thread').addEventListener('click', skip);
   $('torchBtn').addEventListener('click', function () {                            // the flashlight: costs battery, and the dark is worse without it

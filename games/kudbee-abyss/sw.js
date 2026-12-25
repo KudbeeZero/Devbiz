@@ -11,7 +11,7 @@ const V = 'aby-v1';
 const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const FONTS = ['../../assets/fonts/inter-variable-latin.woff2', '../../assets/fonts/space-grotesk-variable-latin.woff2'];
 const SHELL = ['./', 'manifest.webmanifest',
-  'src/story.js', 'src/fx.js', 'src/scene.js', 'src/song.js', 'src/share.js', 'src/phone.js', 'src/game.js',
+  'src/story.js', 'src/fx.js', 'src/alive.js', 'src/scene.js', 'src/song.js', 'src/share.js', 'src/phone.js', 'src/game.js',
   'assets/character/queen.png', 'assets/character/queen-640.webp', 'assets/character/queen-960.webp',
   'assets/world/abyss-city.webp', 'assets/world/abyss-city-corrupt.webp', 'assets/world/abyss-eye.webp', 'assets/world/abyss-stairs.webp',
   'assets/app/icon-192.png', 'assets/app/icon-512.png', 'assets/app/apple-touch-icon.png'].concat(FONTS);
