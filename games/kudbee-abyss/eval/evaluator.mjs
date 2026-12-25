@@ -23,9 +23,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // eval/parallel.mjs runs every block, spread over several processes by how long each took last time (EVAL_TIMES = where this run writes that).
 // A block that throws is a FAIL with its error, and the rest still run.
 const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',').map(x => x.trim()).filter(Boolean)) : null, want = (name) => !ONLY || ONLY.has(name), TIMES = {};
+// The blocks that look at the 3D stage get the real library; every other flow runs on the picture fallback, because a machine with no graphics card draws the
+// stage in software and plays the songs in slow motion (four song blocks time out). GL=1 gives it to all of them.
+const GL = new Set(['desktop', 'scares-3d', 'living-stage', 'graphics', 'robustness']); let NOW = '';
 async function block(name, fn) {
   if (!want(name)) return;
-  const t = Date.now();
+  const t = Date.now(); NOW = name;
   try { await fn(); } catch (e) { rec('block-' + name, false, 'crashed: ' + String((e && e.message) || e).split('\n')[0].slice(0, 240)); }
   TIMES[name] = (TIMES[name] || 0) + Date.now() - t;
 }
@@ -104,7 +107,7 @@ async function open(opts = {}, tag = '', { cdn = true, pre, keepBoot } = {}) {
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(tag + ' ' + e.message)); pg.on('console', x => { if (x.type() === 'error' && !NOISE.test(x.text())) errs.push(tag + ' ' + x.text().slice(0, 140)); });
   await pg.route('https://fonts.*/**', r => r.abort());
-  if (cdn && THREE_PATH) await pg.route('https://cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, path: THREE_PATH }));
+  if (cdn && THREE_PATH && (GL.has(NOW) || process.env.GL)) await pg.route('https://cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, path: THREE_PATH }));
   else await pg.route('https://cdnjs.cloudflare.com/**', r => r.abort());
   if (!opts.guide) await pg.addInitScript(`try { if (!localStorage.getItem('kudbee.abyss.v2')) localStorage.setItem('kudbee.abyss.v2', '{"guided":true}'); } catch (e) {}`);   // the first-run guide has its own check; every other flow starts past it
   if (!opts.beats) await pg.addInitScript('window.__abySkipBeats = true;');   // beats are pure pass-throughs: flows walk through them to the scene they mean; the beats block plays them
@@ -238,6 +241,7 @@ await block('song-and-share', async () => {
   const prev = await pg.evaluate(() => { const c = document.querySelector('#shPrev canvas'), x = c && c.getContext('2d'); if (!c) return null; const seen = new Set(); for (let i = 0; i < 400; i++) { const d = x.getImageData((i * 53) % c.width, (i * 97) % c.height, 1, 1).data; seen.add(d[0] >> 4 << 8 | d[1] >> 4 << 4 | d[2] >> 4); } return { w: c.width, h: c.height, colours: seen.size, link: document.getElementById('shLink').textContent, sub: document.getElementById('shSub').textContent, native: !document.getElementById('shNative').hidden }; });
   rec('share-screen-card', prev && prev.w === 1200 && prev.h === 630 && prev.colours > 60 && /\/s\/song\/$/.test(prev.link) && /Song Remembered/.test(prev.sub) && prev.native, prev ? 'a ' + prev.w + 'x' + prev.h + ' card painted (' + prev.colours + ' colour buckets), link ' + prev.link + ', native Share... button shown' : 'no preview canvas');
   await pg.screenshot({ path: join(OUT, 'desktop-share.png') });
+  await pg.waitForFunction(() => ABY.game.share && ABY.game.share.file, null, { timeout: 8000 }).catch(() => {});   // (the picture is made ready before the tap)
   await pg.click('#shNative'); await sleep(300); const sh = await pg.evaluate(() => { const d = window.__shared; return d && { url: d.url, text: d.text, file: d.files && d.files[0] && { n: d.files[0].name, t: d.files[0].type, sz: d.files[0].size } }; });
   rec('share-native-sheet', sh && sh.url === SITE + '/games/kudbee-abyss/s/song/' && /Song Remembered/.test(sh.text) && /1 of 27/.test(sh.text) && sh.file && sh.file.n === 'kudbee-abyss.png' && sh.file.t === 'image/png' && sh.file.sz > 50000, sh ? 'share sheet got the link ' + sh.url.replace(SITE, '') + ' + ' + (sh.file ? sh.file.n + ' (' + Math.round(sh.file.sz / 1024) + 'KB)' : 'NO IMAGE') : 'navigator.share not called');
   await pg.click('#shX'); await pg.click('#shFb'); await pg.click('#shWa'); const op = await pg.evaluate(() => window.__opened), land = encodeURIComponent(SITE + '/games/kudbee-abyss/s/song/');
@@ -315,6 +319,50 @@ await block('scares-3d', async () => {
     }
     await ctx.close();
   }
+});
+await block('living-stage', async () => {
+  // the painting is alive and the stage belongs to whoever is talking (src/alive.js): needs the real 3D library
+  if (!THREE_PATH) return skip('living-stage', 'no 3D library here');
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'living'); await wake(pg);
+  const probe = () => pg.evaluate(() => ABY.Scene.probe()), until = (fn, arg) => pg.waitForFunction(fn, arg, { timeout: 15000 }).then(() => true, () => false);
+  const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]);
+  const blinked = await until(() => ABY.Scene.probe().blink > 0.3);
+  const cast = {};
+  for (const [who, id] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win']]) { await go(id); cast[who] = await until(w => { const p = ABY.Scene.probe(); return p.who === w && p.whoA > 0.9 && p.artA < 0.1; }, who); }
+  await go('vey_come'); const back = await until(() => { const p = ABY.Scene.probe(); return !p.who && p.whoA < 0.1 && p.artA > 0.9; });
+  rec('stage-belongs-to-the-speaker', Object.values(cast).every(Boolean) && back, 'Wren, Sorrel and the drowned each take the stage (' + JSON.stringify(cast) + '), and the painting comes back after them (' + back + ')');
+  await go('unknown_who'); const red = await until(() => ABY.Scene.probe().red > 0.9); await go('vey_come'); const calm = await until(() => ABY.Scene.probe().red < 0.1);
+  rec('the-eye-borrows-her-face', blinked && red && calm, 'she blinks (' + blinked + '); when No Caller ID talks her eyes go red (' + red + ') and clear after (' + calm + ')');
+  // a painting takes the whole stage, each scene its own, and gives it back
+  const shown = {}; for (const [k, id] of [['dark', 'war_a'], ['rift', 'war_b'], ['echo', 'war_c'], ['hunt', 'war_d']]) { await go(id); shown[k] = await until(w => { const p = ABY.Scene.probe(); return p.img === w && p.scene > 0.9 && p.artA < 0.1; }, k); }
+  const pan = async x => { for (let i = 0; i < 4; i++) { await pg.touchscreen.tap(x, 170); await sleep(500); } return (await probe()).pan; }, left = await pan(12), right = await pan(300);
+  rec('a-thumb-looks-across-it', right - left > 0.15, 'the view moves from ' + left.toFixed(2) + ' to ' + right.toFixed(2) + ' of the way across the painting');
+  await go('vey_come'); const gone = await until(() => { const p = ABY.Scene.probe(); return !p.img && p.scene < 0.05 && p.artA > 0.9; });
+  rec('a-painting-takes-the-stage', Object.values(shown).every(Boolean) && gone, 'the four paintings of her war (' + JSON.stringify(shown) + '), and the stage comes back after (' + gone + ')');
+  // the torch: in a dark scene a thumb on the stage aims it, a tap on the messages does not
+  await go('vault_1', { light: true }); await until(() => { const p = ABY.Scene.probe(); return p.night > 0.95 && p.torch > 0.95; }); await sleep(1200);
+  const b0 = await probe(); await pg.touchscreen.tap(330, 130); await sleep(1800); const b1 = await probe(); await pg.touchscreen.tap(60, 560); await sleep(1500); const b2 = await probe();
+  const dx = b1.beam[0] - b0.beam[0], drift = Math.abs(b2.beam[0] - b1.beam[0]);
+  rec('torch-follows-the-thumb', b0.night > 0.95 && dx > 0.5 && drift < 0.45, 'the beam moved ' + dx.toFixed(2) + ' to the thumb and ' + drift.toFixed(2) + ' when the messages were tapped');
+  await go('spire'); await sleep(1500); await go('d5_dawn'); await sleep(600); await pg.evaluate(() => { ABY.Scene.setSpeaker(''); ABY.Scene.setFocus('gate'); }); await sleep(1500);
+  const end = await probe();
+  rec('shaders-compile', end.bad === 0 && end.programs >= 6, end.programs + ' shader programs, ' + end.bad + ' refused');
+  await ctx.close();
+  const still = await open({ ctx: { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' } }, 'living-still'); await wake(still.pg); await sleep(3500);
+  const s1 = await still.pg.evaluate(() => ABY.Scene.probe()); rec('living-stage-holds-still', s1.t === 0 && s1.blink === 0, 'reduced motion: the painting does not move or blink');
+  await still.ctx.close();
+});
+await block('rooms', async () => {
+  // every voice has a room behind it, dread has a heartbeat, and leaving, muting or an ending makes it quiet
+  const { ctx, pg } = await open({}, 'rooms'); await openMessages(pg);
+  const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]), key = () => pg.evaluate(() => ABY.Audio.roomKey);
+  const heard = {}; for (const [want, id, patch] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['EYE', 'unknown_who'], ['NIGHT', 'vault_1', { light: true }], ['', 'vey_come']]) { await go(id, patch); heard[want || 'none'] = await key() === want; }
+  const beats = async (dread) => { await go('vey_come', { dread }); const a = await pg.evaluate(() => ABY.Audio.beats || 0); await sleep(2600); return await pg.evaluate(() => ABY.Audio.beats || 0) - a; };
+  const calm = await beats(1), afraid = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(true)); const muted = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(false));
+  await go('d5_hello'); await go('gate_opens'); await pg.waitForFunction(() => ABY.game.ending, null, { timeout: 15000 }); const end = await key();
+  rec('every-voice-has-a-room', Object.values(heard).every(Boolean) && end === '', JSON.stringify(heard) + ', silent at an ending: ' + (end === ''));
+  rec('dread-has-a-heartbeat', calm === 0 && afraid >= 2 && muted === 0, 'beats in 2.6 s: ' + calm + ' calm, ' + afraid + ' at dread 5, ' + muted + ' muted');
+  await ctx.close();
 });
 await block('boot', async () => {
   // power-on: the phone boots under the studio's name, never blocks a tap, then is gone
@@ -1551,6 +1599,21 @@ await block('sorrel-side-ui', async () => {
     'Day Six offers "' + (s0.chips.filter(t => /Sorrel/.test(t))[0] || '?') + '"; "' + (a.stamps.filter(t => /Behind the door/.test(t))[0] || '?') + '", two scenes, "' + (s1.stamps.filter(t => /back on/.test(t))[0] || '?') + '"; heart, trust, dread and battery unchanged, and it is not offered again');
   await ctx.close();
 });
+await block('vey-side-ui', async () => {
+  // Vey's side: on Day Four, over the little crown, a reply crosses to just behind her (a stamp says so, and the stage turns to Vey), two scenes,
+  // then back on your end with nothing changed, and it is not offered again
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'vey-side'); await wake(pg); await openMessages(pg);
+  const st = () => pg.evaluate(() => { const s = ABY.game.state; return { node: s.node, heart: s.heart, trust: s.trust, dread: s.dread, bat: s.bat, flags: Object.keys(s.flags).sort().join(), chips: [...document.querySelectorAll('#replies .chip')].map(c => c.textContent), stamps: [...document.querySelectorAll('#thread .stamp')].map(e => e.textContent), text: document.getElementById('thread').textContent, who: document.getElementById('mName').textContent }; });
+  await at(pg, 'd4_crown', { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: { little_crown: 1 } }); const s0 = await st();
+  await tapChip(pg, 'Vey\u2019s end'); await pg.waitForFunction(() => ABY.game.state.node === 'vs4_a' && !ABY.game.delivering, null, { timeout: 15000 }); const a = await st();
+  await tapChip(pg, a.chips[0]); await pg.waitForFunction(() => ABY.game.state.node === 'vs4_b' && !ABY.game.delivering, null, { timeout: 15000 }); const b = await st();
+  await pg.screenshot({ path: join(OUT, 'vey-side.png') });
+  await tapChip(pg, b.chips[0]); await pg.waitForFunction(() => ABY.game.state.node === 'd4_crown' && !ABY.game.delivering, null, { timeout: 15000 }); await sleep(300); const s1 = await st();
+  rec('vey-side-ui', s0.chips.some(t => /Vey\u2019s end/.test(t)) && a.stamps.some(t => /Just behind you/.test(t)) && /I kept it dry/.test(a.text) && /cake box/.test(b.text) && s1.stamps.some(t => /back on your end/.test(t))
+      && ['heart', 'trust', 'dread', 'bat'].every(k => s1[k] === s0[k]) && s1.flags === [s0.flags, 'vs_d4'].filter(Boolean).join(',').split(',').sort().join() && !s1.chips.some(t => /Vey\u2019s end/.test(t)) && s1.chips.length === s0.chips.length - 1,
+    'Day Four offers "' + (s0.chips.filter(t => /Vey/.test(t))[0] || '?') + '"; "' + (a.stamps.filter(t => /Just behind/.test(t))[0] || '?') + '", two scenes, "' + (s1.stamps.filter(t => /back on/.test(t))[0] || '?') + '"; heart, trust, dread and battery unchanged, and it is not offered again');
+  await ctx.close();
+});
 
 // ================= portrait: the story keeps a window =================
 await block('portrait-room', async () => {
@@ -1558,6 +1621,7 @@ await block('portrait-room', async () => {
   for (const [w, h] of [[390, 664], [375, 560]]) {   // an iPhone in Safari with its bars showing, and a small one
     const { ctx, pg } = await open({ ctx: { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }, 'room-' + w); await wake(pg); await openMessages(pg);
     await at(pg, 'stones_path', { heart: 2 }); await pg.waitForSelector('#replies.on .chip', { timeout: 15000 }); await sleep(400);
+    await pg.waitForFunction(() => { const rp = document.getElementById('replies'), full = rp.scrollHeight <= rp.clientHeight + 4 || rp.classList.contains('more'); return full && [...rp.querySelectorAll('.chip')].every(c => c.getBoundingClientRect().height >= 44); }, null, { timeout: 5000 }).catch(() => {});   // (the chips have grown in; a busy machine is slower than a fixed pause)
     const m = await pg.evaluate(() => { const H = id => document.getElementById(id).getBoundingClientRect().height, rp = document.getElementById('replies'); return { dev: H('device'), thread: H('thread'), chips: rp.querySelectorAll('.chip').length, scrolls: rp.scrollHeight > rp.clientHeight + 4, more: rp.classList.contains('more'), chipH: Math.min(...[...rp.querySelectorAll('.chip')].map(c => c.getBoundingClientRect().height)) }; });
     if (w === 390) await pg.screenshot({ path: join(OUT, 'portrait-room-390x664.png') });
     out.push(Object.assign({ w, h }, m)); await ctx.close();

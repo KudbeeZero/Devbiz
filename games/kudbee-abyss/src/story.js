@@ -270,6 +270,7 @@ ABY.OVERNIGHT = [
   { id: 'n_refused_next', at: 'd5_wake', req: { flag: 'refused_next' }, who: 'EYE', note: 'eye_noticed', text: 'you would not write a name. nobody ever does not. the book has not slept; i have never seen it so cross.' },
   { id: 'n_stayed_line', at: 'd6_wake', req: { flag: 'stayed_line' }, who: 'WREN', text: 'I did not hang up. I slept with it on the pillow and I could hear you breathing. Is that weird? It is the best I have slept since I was little.' },
   { id: 'n_blamed', at: 'd7_wake', req: { flag: 'blamed_queen' }, who: 'QUEEN', text: 'You said I did this to all of them. You were right. I counted them, every one. All two hundred and fourteen. I know their names, and I have not slept.' },
+  { id: 'n_war', at: 'd7_wake', req: { flag: 'tt_war' }, who: 'QUEEN', text: 'The bars went out at 3:06. All of them, for one breath. They were asking again. I told them what I always tell them, and then I told them somebody was with me this time.' },
   { id: 'n_door_shut', at: 'd7_wake', req: { flag: 'door_shut' }, who: 'SORREL', text: 'i heard the door. it is ok. everybody does that. (a long pause.) did you come back?' },
   { id: 'n_page_unread', at: 'd7_wake', req: { flag: 'page_unread' }, who: 'QUEEN', text: 'You did not read the first page. That is all right. I could not either, for a very long time.' },
   { id: 'n_crown_laid', at: 'd5_wake', req: { flag: 'crown_laid' }, who: 'QUEEN', text: 'You laid the little crown down on the shore. I came and sat beside it all night. I did not ask whose it was. I think I have always known whose it was.' },
@@ -1762,11 +1763,12 @@ ABY.NODES = {
     ],
   },
   d6_story: {
-    ch: 11, speaker: 'QUEEN', mood: 'dark', focus: 'queen', scare: 'whisper', note: 'bargain',
+    ch: 11, speaker: 'QUEEN', mood: 'dark', focus: 'queen', scare: 'whisper', note: 'bargain', scene: 'dark',
     text: '"I asked the dark for her back, and it said: not back. Only kept. Kept safe on the other side of the door, for as long as someone is always holding the phone at 3:07. One night each. One name each. Nobody ever told me how long a child stays four." Her voice breaks on it, very quietly. "You must think I am a monster."',
     choices: [
       { label: 'Tell her you would have done the same', next: 'd6_ring', add: { heart: 1, trust: 1 } },
       { label: 'Tell her she did this to all of them', next: 'd6_ring', add: { resolve: 1, dread: 1 }, set: 'blamed_queen' },
+      { label: 'Ask who else has come for the phone', next: 'war_a', bat: 0, req: { noflag: 'tt_war' } },
       { label: 'Tell her you were there the night of the lock: you saw the key shake in her hand', next: 'd6_ring', req: { flag: 'tt_locking' }, add: { heart: 2, trust: 1 } },
       { label: 'Tell her you know who she locked away: a girl in a paper crown', next: 'd6_ring', req: { flag: 'link_what_she_gave' }, add: { heart: 2, trust: 2, dread: 1 } },
       { label: 'Turn the clock back: who you were (Rowan)', next: 'hb6_rowan', bat: 0, free: true, req: { hero: 'rowan', noflag: 'tt_hero6' } },
@@ -2344,6 +2346,41 @@ ABY.NODES = {
       { label: 'Tell it you will keep it safe', next: '@back', set: 'tt_conf_eye', bat: 0 },
       { label: 'Tell it the hand was real', next: '@back', set: 'tt_conf_eye', bat: 0 },
       { label: 'Put your own hand flat against the glass', next: '@back', set: 'tt_conf_eye', bat: 0 },
+    ],
+  },
+  // ---- her war: who else came for the phone. Four paintings (`scene`, see SCENES in game.js) told by the Queen on Day Six: what came up the stairs, and then ECHO, the name at the top
+  // of the screen all week. Like a confidence it only listens: free, no stat, no clue, one once-only flag (`tt_war`, answered by her on Day Seven's wake), and back (graph check `her-war`). ----
+  war_a: {
+    ch: 11, speaker: 'QUEEN', mood: 'dark', focus: 'queen', time: 'past', safe: true, thread: 'war', scene: 'dark',
+    text: '"The dark came first, to see if I meant the bargain. It stood in the gate and it was as tall as the gate." Her hand closes on something that is not there. "So I reached into its shadow and tore a piece of it off. It had teeth. I held it by the throat until it knew my voice, and then I turned it round, and I let the dark look at its own mouth."',
+    choices: [
+      { label: 'Ask what the dark did', next: 'war_b', bat: 0 },
+      { label: 'Ask if she was afraid', next: 'war_b', bat: 0 },
+    ],
+  },
+  war_b: {
+    ch: 11, speaker: 'QUEEN', mood: 'throne', focus: 'queen', time: 'past', safe: true, thread: 'war', scene: 'rift',
+    text: '"It laughed. And the piece in my hands grew. It opened its eyes, one after another, and it put out arms, and every arm was reaching for the nursery door. I held on. All night I held on. I had a child asleep behind me. You would be surprised what you can hold." The dark kept to the bargain after that, she says. It has never once come up the stairs again.',
+    choices: [
+      { label: 'Ask who came next', next: 'war_c', bat: 0 },
+      { label: 'Tell her that was enough for one lifetime', next: 'war_c', bat: 0 },
+    ],
+  },
+  war_c: {
+    ch: 11, speaker: 'QUEEN', mood: 'gate', focus: 'queen', time: 'past', safe: true, thread: 'war', scene: 'echo',
+    text: '"Then the others. You have been reading their name all week, at the top of the screen, beside the bars." ECHO. "Nobody puts a call through for nothing. They came out of the gate with a light where the face should be, and they did not want the phone. They wanted 3:07. A minute that never ends is a fault on the line, and they had come to clear it."',
+    choices: [
+      { label: 'Ask what clearing it would do', next: 'war_d', bat: 0 },
+      { label: 'Look at the top of the screen', next: 'war_d', bat: 0 },
+    ],
+  },
+  war_d: {
+    ch: 11, speaker: 'QUEEN', mood: 'dusk', focus: 'queen', time: 'past', safe: true, thread: 'war', scene: 'hunt',
+    text: '"It would have let everyone go. Every name in the book." She makes herself say it. "And she would have been behind the door when the light went out. They came back with machines, and pictures in the air: the gate, the stone, the face of whoever was holding the phone that night. They were not wrong. I fought them anyway. I sent them home, and they left one bar on, so they could listen."',
+    choices: [
+      { label: 'Ask whose face they had', next: '@back', set: 'tt_war', bat: 0 },
+      { label: 'Tell her you would have held the door with her', next: '@back', set: 'tt_war', bat: 0 },
+      { label: 'Tell whoever is listening: not yet', next: '@back', set: 'tt_war', bat: 0 },
     ],
   },
   // ---- everyone before you: the contact list on Day Four is a book, and any entry can be opened. A hub lists the five holders she has not yet read; each is a two-scene memory of someone
@@ -4016,9 +4053,28 @@ ABY.SORREL_SIDE = [
     b: { mood: 'dawn', text: 'i keep count on the wall under the writing, in little lines, in fives, the way Mummy showed me. it’s a lot of fives. (A pause.) you’re the only one who ever asked how many. they all just ask me to stop. i don’t know how to stop. i only know how to start. could we try to stop, you and me? just this once?',
       choices: ['Tell her yes, you will try', 'Tell her you will end it from your side'] } },
 ];
-for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel']]) for (const w of list) {
+// Vey's side: three nights from just behind her, where it always is. What the hands are for, told by the thing that has them (Day Two once she has
+// recognised it, Day Four over the little crown it kept dry, Day Six over the song it hummed carrying the child down)
+ABY.VEY_SIDE = [
+  { id: 'vs_d2', from: 'd2_vey_called', label: 'Vey’s end: why it asked for the phone',
+    a: { mood: 'dark', text: 'Just behind you. Day Two. You remembered me. Nobody remembers me; that is what the place is for, and I have always been so grateful to it. (A small, careful sound: hands, folding and unfolding.) I asked for the phone because a phone is a thing that is carried. Everyone carries it. Nobody ever asks a phone whether it would like to be put down.',
+      choices: ['Ask it what it would like', 'Tell it you are not afraid of its hands'] },
+    b: { mood: 'dusk', text: 'I would like to be the thing that is carried, once. Only down one stair. (The voice goes very small, and very many.) But I am heavy in a way you would not believe, and every one of my hands would try to help. Keep the phone. Keep it warm. I only wanted to know what it is like to be held by somebody who knows what I am.',
+      choices: ['Tell it that it is held now', 'Hold the phone a little tighter'] } },
+  { id: 'vs_d4', from: 'd4_crown', label: 'Vey’s end: who kept the little crown dry',
+    a: { mood: 'gate', text: 'Just behind you, under the lake. Day Four. It is dry because I kept it dry. (A smell of wet paper and warm brass.) Every night since the first I have held it up out of the water, with one hand, the smallest, the one I am proudest of. The lake does not like that. The lake would like everything. I said: not this. This is hers. It is the only thing I have ever said no to.',
+      choices: ['Ask how long its arm has been up', 'Thank it for keeping it'] },
+    b: { mood: 'dusk', text: 'A hundred years, and these four nights. (A tiny laugh, from a long way down.) You stop feeling it after the first winter. Then you stop feeling the winters. Her mother cut it out of a cake box with the gold pen, and the little one put it on back to front and would not be told. I have never once let it fall. Put it where it goes, and then I can put my hand down.',
+      choices: ['Tell it to put its hand down now', 'Promise to put it where it goes'] } },
+  { id: 'vs_d6', from: 'd6_lull', label: 'Vey’s end: the eleven notes on the stair',
+    a: { mood: 'dusk', text: 'Just behind you, at the bottom of the servants’ stair. Day Six. I know that song. I hummed it all the way down on the first night, with her asleep on my shoulder. I had two hands then. Eleven notes, because her mother had only got that far, and I did not know the twelfth, and I would not make one up in case it was wrong and she woke and knew it was not Mummy.',
+      choices: ['Ask what happened at the bottom', 'Hum the eleven notes back to it'] },
+    b: { mood: 'dark', text: 'The captain held out his arms, and I would not give her to him. I carried her the whole way in and put her down in the cot, and when I came out I had three hands. The third one is hers. Every hand after it is someone I carried in and did not carry out. (Very many fingers, not moving.) She counts them for me through the gap, in fives. I think she would forgive me. That is the worst thing I know.',
+      choices: ['Tell it to tell her that itself', 'Tell it the twelfth note is hers to find'] } },
+];
+for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey']]) for (const w of list) {
   const from = ABY.NODES[w.from], ch = from.ch, a = w.id.replace('_d', '') + '_a', b = w.id.replace('_d', '') + '_b';
-  const scene = (sc, next, last) => ({ ch, speaker, mood: sc.mood, focus: 'queen', time: 'line', thread, safe: true, text: sc.text,
+  const scene = (sc, next, last) => ({ ch, speaker, mood: sc.mood, focus: ABY.SPEAKERS[speaker].focus, time: 'line', thread, safe: true, text: sc.text,
     choices: sc.choices.map(label => Object.assign({ label, next, bat: 0, free: true }, last ? { set: w.id } : {})) });
   ABY.NODES[a] = scene(w.a, b, false); ABY.NODES[b] = scene(w.b, '@back', true);
   from.choices.push({ label: w.label, next: a, bat: 0, free: true, req: { noflag: w.id } });
