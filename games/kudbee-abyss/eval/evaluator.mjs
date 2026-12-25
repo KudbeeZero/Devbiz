@@ -345,6 +345,18 @@ await block('living-stage', async () => {
   const s1 = await still.pg.evaluate(() => ABY.Scene.probe()); rec('living-stage-holds-still', s1.t === 0 && s1.blink === 0, 'reduced motion: the painting does not move or blink');
   await still.ctx.close();
 });
+await block('rooms', async () => {
+  // every voice has a room behind it, dread has a heartbeat, and leaving, muting or an ending makes it quiet
+  const { ctx, pg } = await open({}, 'rooms'); await openMessages(pg);
+  const go = (id, patch) => pg.evaluate(([i, p]) => ABY.debug.goto(i, p), [id, patch || {}]), key = () => pg.evaluate(() => ABY.Audio.roomKey);
+  const heard = {}; for (const [want, id, patch] of [['WREN', 'd5_hello'], ['SORREL', 'd6_sorrel'], ['CHOIR', 'd4_choir_win'], ['EYE', 'unknown_who'], ['NIGHT', 'vault_1', { light: true }], ['', 'vey_come']]) { await go(id, patch); heard[want || 'none'] = await key() === want; }
+  const beats = async (dread) => { await go('vey_come', { dread }); const a = await pg.evaluate(() => ABY.Audio.beats || 0); await sleep(2600); return await pg.evaluate(() => ABY.Audio.beats || 0) - a; };
+  const calm = await beats(1), afraid = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(true)); const muted = await beats(5); await pg.evaluate(() => ABY.Audio.setMuted(false));
+  await go('d5_hello'); await go('gate_opens'); await pg.waitForFunction(() => ABY.game.ending, null, { timeout: 15000 }); const end = await key();
+  rec('every-voice-has-a-room', Object.values(heard).every(Boolean) && end === '', JSON.stringify(heard) + ', silent at an ending: ' + (end === ''));
+  rec('dread-has-a-heartbeat', calm === 0 && afraid >= 2 && muted === 0, 'beats in 2.6 s: ' + calm + ' calm, ' + afraid + ' at dread 5, ' + muted + ' muted');
+  await ctx.close();
+});
 await block('boot', async () => {
   // power-on: the phone boots under the studio's name, never blocks a tap, then is gone
   ({ ctx, pg } = await open({}, 'boot', { keepBoot: true }));
