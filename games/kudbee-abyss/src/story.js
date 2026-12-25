@@ -2082,6 +2082,7 @@ ABY.NODES = {
     text: 'the door is open all the way. (Two hundred and fourteen voices, and then two hundred and fifteen, and then one very small one, singing the eleven notes right for the first time.) the first page is lit up. it is waiting for somebody to read it.',
     choices: [
       { label: 'Go to the first page', next: 'd7_end', add: { heart: 1, dread: -1 } },
+      { label: 'Ask them, all of them, what happened at 3:07', next: 'min_a', bat: 0, req: { noflag: 'tt_minute' } },
     ],
   },
   d7_rite_fail: {
@@ -2383,6 +2384,58 @@ ABY.NODES = {
       { label: 'Ask whose face they had', next: '@back', set: 'tt_war', bat: 0 },
       { label: 'Tell her you would have held the door with her', next: '@back', set: 'tt_war', bat: 0 },
       { label: 'Tell whoever is listening: not yet', next: '@back', set: 'tt_war', bat: 0 },
+    ],
+  },
+  // ---- the minute: what happened at 3:07, told once, on the last night, with the door open. The same minute from everyone who was in it, one voice a scene, each in their own room. The answer
+  // to who rang: Sorrel, from behind a door her mother shut because of that call. Nobody has ever hung it up (ECHO's "call in progress"; the Queen's crossed-out "do not answer the phone").
+  // It only listens, like her war: free, no stat, no clue, one once-only flag (`tt_minute`, answered by a coda on `seventh`), and back (graph check `the-minute`). ----
+  min_a: {
+    ch: 12, speaker: 'SORREL', mood: 'dusk', focus: 'queen', time: 'past', safe: true, thread: 'minute',
+    text: 'I’ll start, because it’s my birthday. There were four candles and they were all lit. Mummy said make a wish, and I got my breath all the way in, right down to my feet. (She shows you: cheeks out, eyes enormous.) And then the phone rang in the hall. And Mummy said, hold that breath, my love. I’ll only be a minute.',
+    choices: [
+      { label: 'Ask who was ringing', next: 'min_b', bat: 0 },
+      { label: 'Ask if she held it', next: 'min_b', bat: 0 },
+    ],
+  },
+  min_b: {
+    ch: 12, speaker: 'QUEEN', mood: 'dark', focus: 'queen', time: 'past', safe: true, thread: 'minute',
+    text: '"It was on the list, in my own hand: do not answer the phone. I did not remember writing it. But I always answer." Her fingers close beside her ear, around nothing. "It was a child. Very polite, and so tired. She said: Mummy, is it my turn yet? And I looked back down the hall, and there was my daughter in her paper crown, with her cheeks full of air. I could see her. I could hear her. She was not speaking."',
+    choices: [
+      { label: 'Ask what she did', next: 'min_c', bat: 0 },
+      { label: 'Say nothing, and stay where you are', next: 'min_c', bat: 0 },
+    ],
+  },
+  min_c: {
+    ch: 12, speaker: 'GUARDIAN', mood: 'throne', focus: 'guardian', time: 'past', safe: true, thread: 'minute',
+    text: '"She came to me running. She had let the telephone fall; I could hear it knocking on the wall, on the end of its cord. She said: something out there has my daughter’s voice. The dark was already on the stairs. She said: hold this door, only for tonight." Corvin Ash looks at his hands. "I said yes. It was a hundred years before I thought to ask which side of the door the voice was on."',
+    choices: [
+      { label: 'Tell him nobody could have known', next: 'min_d', bat: 0 },
+      { label: 'Ask who carried her in', next: 'min_d', bat: 0 },
+    ],
+  },
+  min_d: {
+    ch: 12, speaker: 'VEY', mood: 'dusk', focus: 'vey', time: 'past', safe: true, thread: 'minute',
+    text: 'I did. We went straight past it, swinging there on its cord. I could have put it back with one hand. I only had the two, then, and they were full. (Very many fingers, opening, and closing on nothing.) She leaned out over my shoulder and said into it, because she has always had lovely manners: hello? Is this where the party is? And somebody in the telephone said, very quietly: it was.',
+    choices: [
+      { label: 'Ask whose voice that was', next: 'min_e', bat: 0 },
+      { label: 'Tell it to stop there, if it wants to', next: 'min_e', bat: 0 },
+    ],
+  },
+  min_e: {
+    ch: 12, speaker: 'ECHO', mood: 'void', focus: 'queen', time: 'past', safe: true, thread: 'minute',
+    text: 'Our record of the call. Placed at 3:07. Answered at 3:07. Placed to: the hall. Placed from: the nursery. (One bar.) It is the same child on both ends. Her mother shut the door because of a voice. The voice was there because her mother had shut the door. We have looked for the beginning of it for a hundred years, and we do not think it has one. It could have an end. Nobody has hung up.',
+    choices: [
+      { label: 'Listen for the phone in the hall', next: 'min_f', bat: 0 },
+      { label: 'Look at the open door', next: 'min_f', bat: 0 },
+    ],
+  },
+  min_f: {
+    ch: 12, speaker: 'SORREL', mood: 'dawn', focus: 'queen', time: 'past', safe: true, thread: 'minute',
+    text: 'So it was me. (She is standing in the doorway in her crown, and nobody in the room is breathing.) I only rang to say it was a long wait. I didn’t mean to frighten her. (Somewhere down the hall a telephone is turning on the end of its cord, tapping the wall, the way it has been all week; you had thought it was a clock.) When we’ve done the book, can I be the one who puts it down? I’ve still got my breath.',
+    choices: [
+      { label: 'Tell her yes. It has to be her', next: '@back', set: 'tt_minute', bat: 0 },
+      { label: 'Tell her it was nobody’s fault, and mean everyone', next: '@back', set: 'tt_minute', bat: 0 },
+      { label: 'Look at the Queen, and wait until she looks up', next: '@back', set: 'tt_minute', bat: 0 },
     ],
   },
   // ---- everyone before you: the contact list on Day Four is a book, and any entry can be opened. A hub lists the five holders she has not yet read; each is a two-scene memory of someone
@@ -4094,7 +4147,25 @@ ABY.ECHO_SIDE = [
     b: { mood: 'dawn', text: 'She thinks we left one bar on so that we could listen. We left it on so that the child could ring out. It is how every one of you was called. (All the bars come on at once.) Tonight we will hold the line open from this end for as long as it takes. If she comes out, say so, out loud. Somebody here would very much like to write something different in the log.',
       choices: ['Promise to say it out loud', 'Ask them to stay on the line'] } },
 ];
-for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey'], [ABY.ECHO_SIDE, 'ECHO', 'echo']]) for (const w of list) {
+// The Guardian's side: three nights with his hands on the door (Day Two once he has his name, Day Three when every other door opens, Day Six while she dances)
+ABY.CORVIN_SIDE = [
+  { id: 'gs_d2', from: 'd2_name', label: 'The Guardian’s end: the first thing he did with his name',
+    a: { mood: 'dark', text: 'My side of the door. Day Two. You gave me my name, and when you had gone I tried it out. I said it through the keyhole, low down, quietly, the way you would say it to a horse. Corvin. (Iron, settling.) The crayon stopped. In a hundred years that crayon had never once stopped for anything I did.',
+      choices: ['Ask what happened next', 'Say his name again, so he can hear it'] },
+    b: { mood: 'dusk', text: 'Then it went round again, slower, and a sheet of paper came out from under the door. A man with a lantern, and no face, and beneath him, in letters as tall as my thumb, CORVN. (A long breath, through metal.) I have been given medals, by people who could spell. I have taken them off. I have put it where they were.',
+      choices: ['Tell him it is spelled right', 'Ask if he will draw her something back'] } },
+  { id: 'gs_d3', from: 'd3_doors_win', label: 'The Guardian’s end: the one door you did not open',
+    a: { mood: 'dark', text: 'My side of the door. Day Three. You played, and every door in that corridor swung wide, and I felt mine move. Only so far. (He measures it for you: a hand’s width.) I leaned, to shut it, and it would not shut. It never has. A hundred years I have put my whole weight on that door and called it closed, and all that time I had been leaning on a gap.',
+      choices: ['Ask what he could see through it', 'Tell him he can stop leaning'] },
+    b: { mood: 'throne', text: 'There was light on my boots. Red, and no wider than a ruler. I looked at it for a long time, and then I did a thing I have not done since I was sworn. I moved my foot, so that the light could get past me. (Very low.) Somebody small said, thank you, mister. I do not know how long I had been standing in her light.',
+      choices: ['Tell him he has moved now', 'Stand beside him, out of the light'] } },
+  { id: 'gs_d6', from: 'd6_box_win', label: 'The Guardian’s end: what he heard through the floor',
+    a: { mood: 'dusk', text: 'My side of the door. Day Six. She is dancing. I can feel it in the boards: one foot, two feet, and then the little stamp at the end, where she remembers that she is a queen. (His palm, flat on the iron.) I danced with her once, at a winter feast. She stood on my boots. I had come to believe that was a dream I had about some other child.',
+      choices: ['Ask him if he remembers the steps', 'Tell him it was her'] },
+    b: { mood: 'dawn', text: 'So when she stepped, I stepped. A captain, in full plate, in the dark, by himself. (Something like a laugh, very rusty.) The music ran down, and she put her mouth to the keyhole and said: you’re not very good at it. I said, no, my lady. There was a pause, while that was considered. She said: again. We went on until it was light.',
+      choices: ['Ask him to teach you the stamp', 'Leave the two of them to it'] } },
+];
+for (const [list, speaker, thread] of [[ABY.WREN_SIDE, 'WREN', 'wren'], [ABY.SORREL_SIDE, 'SORREL', 'sorrel'], [ABY.VEY_SIDE, 'VEY', 'vey'], [ABY.ECHO_SIDE, 'ECHO', 'echo'], [ABY.CORVIN_SIDE, 'GUARDIAN', 'corvin']]) for (const w of list) {
   const from = ABY.NODES[w.from], ch = from.ch, a = w.id.replace('_d', '') + '_a', b = w.id.replace('_d', '') + '_b';
   const scene = (sc, next, last) => Object.assign({ ch, speaker, mood: sc.mood, focus: ABY.SPEAKERS[speaker].focus, time: 'line', thread, safe: true, text: sc.text,
     choices: sc.choices.map(label => Object.assign({ label, next, bat: 0, free: true }, last ? { set: w.id } : {})) }, sc.scene ? { scene: sc.scene } : {});
@@ -4224,6 +4295,7 @@ ABY.CODAS = [
   { id: 'c_cradle_promise', end: 'cradle', req: { flag: 'promised_sorrel' }, who: 'QUEEN', text: 'You promised her you would come back, and then you went in and stayed. That is a better promise than mine ever was.' },
   { id: 'c_cradle_shard', end: 'cradle', req: { flag: 'used_shard' }, who: 'EYE', text: 'you showed me the mirror and then you came in anyway. you are the only one who has seen what i look like and stayed.' },
   { id: 'c_seventh_log', end: 'seventh', req: { flag: 'es_d7' }, who: 'ECHO', text: 'Service log, 3:08. Caller awake. Caller gone home. (A long pause.) Line clear. We are all standing up. We do not know why. Nobody asked us to.' },
+  { id: 'c_seventh_click', end: 'seventh', req: { flag: 'tt_minute' }, who: 'SORREL', text: 'i put it down. it goes click. that’s all it ever needed, one click. then i went and blew them out, all four, in one go. i had LOADS of breath.' },
   { id: 'c_seventh_named', end: 'seventh', req: { flag: 'named_eye' }, who: 'SORREL', text: 'you said my name like it was a person’s name. mum says it like that now too.' },
   { id: 'c_seventh_wren', end: 'seventh', req: { flag: 'wren_with' }, who: 'WREN', text: 'it’s 6:01. i have never been awake at 6:01 and not scared. thank you for letting me come.' },
   { id: 'c_seventh_board', end: 'seventh', req: { flag: 'board_out' }, who: 'GUARDIAN', text: 'You laid every note out on the floor until it made a picture. I am told it looked like a door.' },
