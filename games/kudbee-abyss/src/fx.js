@@ -9,7 +9,7 @@ var ABY = window.ABY = window.ABY || {};
 
 ABY.Audio = (function () {
   var A = { ctx: null, muted: false, started: false };
-  var master, dry, wet, padBus, padNow = null, lastPhrase = 0, duck = 1;
+  var master, dry, wet, padBus, roomBus, hiss = null, roomNow = null, nextBit = 0, nextTick = 0, nextBeat = 0, padNow = null, lastPhrase = 0, duck = 1;
   var SCALE = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99];       // A minor pentatonic
   var PADS = {                                                                                   // Hz of the chord under each mood
     void: [55, 82.4, 110, 130.8], spire: [73.4, 110, 146.8, 174.6], dusk: [87.3, 130.8, 174.6, 207.7],
@@ -31,12 +31,13 @@ ABY.Audio = (function () {
     dry = c.createGain(); dry.connect(master);
     var conv = c.createConvolver(); conv.buffer = impulse(c, 2.8); wet = c.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
     padBus = c.createGain(); padBus.gain.value = 0.5; padBus.connect(dry); padBus.connect(wet);
-    A.started = true;
+    roomBus = c.createGain(); roomBus.gain.value = 1; roomBus.connect(dry); roomBus.connect(wet);
+    A.started = true; A.room(A.roomKey);
   };
   A.vol = 1;                                                                                  // the player's sound level (a multiplier on the master gain)
   A.setMuted = function (m) { A.muted = !!m; if (master) master.gain.setTargetAtTime(A.muted ? 0 : 0.8 * A.vol, A.ctx.currentTime, 0.05); };
   A.setVol = function (v) { A.vol = v; if (master && !A.muted) master.gain.setTargetAtTime(0.8 * A.vol, A.ctx.currentTime, 0.05); };
-  A.duck = function (v) { duck = v; if (padBus) padBus.gain.setTargetAtTime(0.5 * v, A.ctx.currentTime, 0.4); };
+  A.duck = function (v) { duck = v; if (padBus) padBus.gain.setTargetAtTime(0.5 * v, A.ctx.currentTime, 0.4); if (roomBus) roomBus.gain.setTargetAtTime(v < 1 ? 0 : 1, A.ctx.currentTime, 0.4); };
 
   // one note of the flute: a soft sine with a little triangle, vibrato and a breath of noise
   A.flute = function (freq, dur, vol, at, bright) {
@@ -71,6 +72,36 @@ ABY.Audio = (function () {
     var lf = c.createOscillator(), lg = c.createGain(); lf.frequency.value = 0.07; lg.gain.value = 180; lf.connect(lg); lg.connect(lp.frequency); lf.start(); os.push(lf);
     notes.forEach(function (f, i) { [-6, 5].forEach(function (d) { var o = c.createOscillator(), og = c.createGain(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.detune.value = d; og.gain.value = i < 2 ? 0.18 : 0.12; o.connect(og); og.connect(lp); o.start(); os.push(o); }); });
     padNow = { mood: mood, g: g, o: os };
+  };
+
+  // the room behind the voice (the sound of alive.js's scenes): a bed of filtered noise that never stops, and small sounds that come and go in roomTick.
+  // WREN rain on her window; SORREL a clock and a child humming; CHOIR deep water and murmurs; EYE something breathing; NIGHT a dark scene, wind and a drip. '' is silence.
+  var ROOMS = {                                                                                  // [filter, Hz, Q, gain, how fast it swells, how far (Hz)]
+    WREN: [['highpass', 2600, 0.5, 0.020, 0.11, 500], ['lowpass', 420, 0.5, 0.045, 0.07, 120]], SORREL: [['lowpass', 240, 0.6, 0.060, 0.05, 60]],
+    CHOIR: [['lowpass', 210, 2.5, 0.130, 0.16, 110], ['bandpass', 640, 5, 0.030, 0.09, 260]], EYE: [['bandpass', 190, 2.2, 0.120, 0.23, 90], ['bandpass', 2300, 6, 0.012, 0.31, 700]], NIGHT: [['bandpass', 330, 3, 0.070, 0.08, 150]],
+  };
+  A.roomKey = '';
+  A.room = function (key) {
+    key = ROOMS[key] ? key : ''; A.roomKey = key; if (!A.ctx || (roomNow ? roomNow.key : '') === key) return;
+    var c = A.ctx, t = c.currentTime;
+    if (roomNow) { var old = roomNow; old.g.gain.setTargetAtTime(0.0001, t, 0.5); old.n.forEach(function (n) { try { n.stop(t + 3); } catch (e) {} }); roomNow = null; }
+    if (!key) return;
+    if (!hiss) { hiss = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); var d = hiss.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var g = c.createGain(), ns = []; g.gain.value = 0.0001; g.gain.setTargetAtTime(1, t, 1.1); g.connect(roomBus);
+    ROOMS[key].forEach(function (r) { var s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(), lf = c.createOscillator(), lg = c.createGain(); s.buffer = hiss; s.loop = true; f.type = r[0]; f.frequency.value = r[1]; f.Q.value = r[2]; v.gain.value = r[3]; lf.frequency.value = r[4]; lg.gain.value = r[5]; lf.connect(lg); lg.connect(f.frequency); s.connect(f); f.connect(v); v.connect(g); s.start(t, Math.random() * 2); lf.start(); ns.push(s, lf); });
+    roomNow = { key: key, g: g, n: ns }; nextBit = 0; nextTick = 0;
+  };
+  // called every frame in the chat: the small sounds of the room, and her heart once the dread is 3 or more (faster and louder as it climbs)
+  A.roomTick = function (now, dread) {
+    if (!A.ctx || A.muted) return; var k = A.roomKey, R = Math.random;
+    if (dread >= 3 && now > nextBeat) { var hv = 0.05 + (dread - 3) * 0.045; nextBeat = now + 1150 - (dread - 3) * 170; A.beats = (A.beats || 0) + 1; A.tone(92, 0.16, 'sine', hv * 1.6, 46); A.tone(74, 0.2, 'sine', hv, 40, 0.24); }
+    if (k === 'SORREL' && now > nextTick) { nextTick = now + 1000; A.tick = !A.tick; A.tone(A.tick ? 1900 : 1500, 0.03, 'triangle', 0.018); }
+    if (!k || now < nextBit) return; var first = !nextBit; nextBit = now + 4500 + R() * 5000; if (first) return;
+    if (k === 'WREN') { for (var i = 0; i < 4; i++) A.tone(1400 + R() * 1600, 0.05, 'sine', 0.012, 900, R() * 1.8); if (R() < 0.25) A.noise(3.2, 0.06, 130, 55, 0.7); }                      // drops on the sill, sometimes far thunder
+    else if (k === 'SORREL') { if (R() < 0.6) [5, 3, 5, 6, 5, 3, 2].slice(0, 4 + (R() * 4 | 0)).forEach(function (n, j) { A.tone(SCALE[n] * 1.5, 0.5, 'sine', 0.014, null, j * 0.42); }); else A.noise(0.9, 0.03, 900, 1500, 2); }   // humming, or a breath through the mouth
+    else if (k === 'CHOIR') { [0, 1, 2].forEach(function (j) { var f = 130 + R() * 120; A.tone(f, 1.5 + R(), 'triangle', 0.018, f * (0.86 + R() * 0.2), j * 0.35 + R() * 0.3); }); for (var b = 0; b < 5; b++) A.tone(300 + R() * 300, 0.09, 'sine', 0.02, 900, 1.2 + b * 0.13); }   // voices under the water, then bubbles
+    else if (k === 'EYE') { A.noise(1.7, 0.05, 1500, 2600, 3); A.noise(1.9, 0.045, 1800, 700, 3, 1.9); }                                                                                 // in, and out
+    else { A.tone(1700 + R() * 300, 0.06, 'sine', 0.035, 760); if (R() < 0.3) A.tone(58, 1.6, 'triangle', 0.05, 44, 0.8); }
   };
 
   // while the story is quiet, the flute wanders: three or four soft notes now and then

@@ -274,6 +274,8 @@
   #screen[data-time="past"] #three-canvas, #screen[data-time="past"] #artFb, #screen[data-time="past"] #sheet { filter:sepia(.7) saturate(.9) contrast(1.05); }
   #screen[data-time="future"] #timefx { opacity:1; background:repeating-linear-gradient(0deg, rgba(120,230,255,0.07) 0 2px, transparent 2px 5px), radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,40,70,0.55) 100%); animation:scan 3s linear infinite; }
   #screen[data-time="future"] #three-canvas, #screen[data-time="future"] #artFb, #screen[data-time="future"] #sheet { filter:hue-rotate(-75deg) saturate(1.15) brightness(1.05) contrast(1.06); }
+  /* a painting keeps its own colours, even in a memory */
+  #screen.plate[data-time] #three-canvas, #screen.plate[data-time] #artFb, #screen.plate[data-time] #sheet { filter:none; } #screen.plate[data-time] #timefx { opacity:0; }
   @keyframes scan { to { background-position:0 10px, 0 0; } }
   @media (prefers-reduced-motion: reduce) { #screen.glitch #three-canvas, #screen.glitch #sheet, #screen.jump { animation:none; } #screen[data-time="future"] #timefx { animation:none; } #screen.uneasy #dreadv, .torch.hint, #call .cav, .av.eye, #call.shudder, #screen.struck #sheet, #screen.struck-dark #sheet, #screen.flicker #sheet, #screen.flicker #three-canvas { animation:none; } .ripple { animation-duration:.35s; } #screen.jump::after { animation-duration:.4s; } }
   /* Calm flashes (Settings; on by default with reduced motion): nothing strobes, flickers, shakes or goes white. A jump scare is a short dark-red fade,
@@ -500,6 +502,7 @@
 
 <script src="src/story.js"></script>
 <script src="src/fx.js"></script>
+<script src="src/alive.js"></script>
 <script src="src/scene.js"></script>
 <script src="src/song.js"></script>
 <script src="src/share.js"></script>
