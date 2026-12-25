@@ -1630,6 +1630,23 @@ await block('echo-side-ui', async () => {
   await ctx.close();
 });
 
+await block('the-minute-ui', async () => {
+  // 3:07: with the Seventh Night won, everyone who was there tells the same minute. The clock at the top reads 3:07 throughout, each voice has its own contact, room and colours, and she comes
+  // back to the open door with nothing changed. And the Guardian's side: a stamp at the door on Day Two
+  const { ctx, pg } = await open(phoneCtx(PHONES[2]), 'the-minute'); await wake(pg); await openMessages(pg);
+  const st = () => pg.evaluate(() => { const s = ABY.game.state; return { node: s.node, stats: [s.heart, s.trust, s.dread, s.bat].join(), flags: Object.keys(s.flags).sort().join(), chips: [...document.querySelectorAll('#replies .chip')].map(c => c.textContent), stamps: [...document.querySelectorAll('#thread .stamp')].map(e => e.textContent), text: document.getElementById('thread').textContent, who: document.getElementById('mName').textContent, clock: document.getElementById('clock').textContent, room: ABY.Audio.roomKey, time: document.getElementById('screen').getAttribute('data-time') }; });
+  const step = async (label, node) => { await tapChip(pg, label); await pg.waitForFunction(n => ABY.game.state.node === n && !ABY.game.delivering, node, { timeout: 15000 }); return st(); };
+  await at(pg, 'd7_rite_win', { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: {} }); const s0 = await st(), seen = []; let s = s0, label = 'what happened at 3:07';
+  for (const id of ['min_a', 'min_b', 'min_c', 'min_d', 'min_e', 'min_f']) { s = await step(label, id); seen.push(s); label = s.chips[0]; if (id === 'min_e') await pg.screenshot({ path: join(OUT, 'the-minute.png') }); }
+  const s1 = await step(label, 'd7_rite_win');
+  rec('the-minute-ui', s0.chips.some(t => /what happened at 3:07/.test(t)) && seen.map(x => x.who).join() === 'Sorrel,Queen,Guardian,Vey,ECHO,Sorrel' && seen.every(x => /^0?3:07/.test(x.clock) && x.time === 'minute') && seen[4].room === 'ECHO' && seen[0].stamps.filter(t => /the night it rang/.test(t)).length === 1
+      && /Nobody has hung up/.test(seen[4].text) && s1.stats === s0.stats && s1.flags === 'tt_minute' && s1.chips.length === s0.chips.length - 1 && s1.time === '',
+    seen.map(x => x.who).join(', ') + ' tell it in turn; the clock reads ' + [...new Set(seen.map(x => x.clock))].join(' / ') + '; back at the open door with nothing changed, and it is not offered again');
+  await at(pg, 'd2_name', { mem: 2, heart: 1, trust: 2, dread: 2, bat: 40, flags: {} }); const g0 = await st(), g1 = await step('The Guardian\u2019s end', 'gs2_a'), g2 = await step(g1.chips[0], 'gs2_b'), g3 = await step(g2.chips[0], 'd2_name');
+  rec('corvin-side-ui', g1.who === 'Guardian' && g1.stamps.some(t => /At the door/.test(t)) && /CORVN/.test(g2.text) && g3.stats === g0.stats && g3.flags === 'gs_d2' && g3.chips.length === g0.chips.length - 1, 'on Day Two the Guardian tells what he did with his name, at the door, and back with nothing changed');
+  await ctx.close();
+});
+
 await block('portrait-grip', async () => {
   // portrait: a grip at the top of the chat. Tap it (or drag it up) and the story takes most of the screen; tap or drag down and the picture comes back.
   // The choice is kept across a reload; a phone held wide has no grip; every choice stays reachable either way

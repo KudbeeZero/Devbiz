@@ -82,7 +82,7 @@
 
   // ---- the phone's face follows the story ----
   function world() {
-    var s = G.state, sc = ABY.scarsOf(G.found).length; $('screen').setAttribute('data-scars', sc >= 6 ? 3 : sc >= 3 ? 2 : sc >= 1 ? 1 : 0); var tm = (N[s.node] || {}).time; $('screen').setAttribute('data-time', tm || ''); P.setTime(tm === 'past' ? 68 : tm === 'future' ? 411 : 187 + s.choices * 3 + s.tries * 2); /* inside a slip the clock reads another hour */ P.setBattery(s.bat);
+    var s = G.state, sc = ABY.scarsOf(G.found).length; $('screen').setAttribute('data-scars', sc >= 6 ? 3 : sc >= 3 ? 2 : sc >= 1 ? 1 : 0); var tm = (N[s.node] || {}).time; if ((N[s.node] || {}).thread === 'minute') tm = 'minute'; /* one night, one minute: everyone keeps their own colours, and the clock says so */ $('screen').setAttribute('data-time', tm || ''); P.setTime(tm === 'minute' ? 187 : tm === 'past' ? 68 : tm === 'future' ? 411 : 187 + s.choices * 3 + s.tries * 2); /* inside a slip the clock reads another hour */ P.setBattery(s.bat);
     P.setSignal(G.node ? G.node.mood : 'void');
     [['sH', '\u2665', s.heart], ['sR', '\u25C6', s.resolve], ['sT', '\u2726', s.trust], ['sD', '\u25C9', s.dread]].forEach(function (a) {
       var el = $(a[0]), v = a[2], was = +el.getAttribute('data-v') || 0; el.textContent = a[1] + v;
@@ -190,7 +190,7 @@
   function deliver(id, fromLog) {
     var n = N[id] || N[ABY.START]; id = N[id] ? id : ABY.START; G.node = n; G.state.node = id; G.delivering = true; G.fast = false;
     // the Clock: a flashback or flash-forward is announced when she goes in, and the glass settles when she comes out
-    if (!fromLog) { if (n.time && !G.slip) { var ts = n.time === 'line' ? (n.thread === 'sorrel' ? '\u21C4 Behind the door \u00B7 Sorrel' : n.thread === 'vey' ? '\u21C4 Just behind you \u00B7 Vey' : n.thread === 'echo' ? '\u21C4 Beside the bars \u00B7 ECHO' : '\u21C4 The other end of the line \u00B7 Wren') : n.time === 'past' ? '\u21BA Flashback \u00B7 the clock runs back' : '\u21BB Flash-forward \u00B7 the clock runs ahead'; bubble('stamp', '', ts); entry('stamp', '', ts, id); ABY.Audio.sfx(n.time === 'line' ? 'ring' : n.time === 'past' ? 'rewind' : 'forward'); buzz(40); } else if (!n.time && G.slip) { var te = G.slip === 'line' ? '\u2014 back on your end \u2014' : '\u2014 the clock settles \u2014'; bubble('stamp', '', te); entry('stamp', '', te, id); ABY.Audio.sfx('ding'); } } G.slip = n.time || '';
+    if (!fromLog) { if (n.time && !G.slip) { var ts = n.time === 'line' ? (n.thread === 'sorrel' ? '\u21C4 Behind the door \u00B7 Sorrel' : n.thread === 'vey' ? '\u21C4 Just behind you \u00B7 Vey' : n.thread === 'echo' ? '\u21C4 Beside the bars \u00B7 ECHO' : n.thread === 'corvin' ? '\u21C4 At the door \u00B7 the Guardian' : '\u21C4 The other end of the line \u00B7 Wren') : n.thread === 'minute' ? '3:07 \u00B7 the night it rang' : n.time === 'past' ? '\u21BA Flashback \u00B7 the clock runs back' : '\u21BB Flash-forward \u00B7 the clock runs ahead'; bubble('stamp', '', ts); entry('stamp', '', ts, id); ABY.Audio.sfx(n.time === 'line' ? 'ring' : n.time === 'past' ? 'rewind' : 'forward'); buzz(40); } else if (!n.time && G.slip) { var te = G.slip === 'line' ? '\u2014 back on your end \u2014' : '\u2014 the clock settles \u2014'; bubble('stamp', '', te); entry('stamp', '', te, id); ABY.Audio.sfx('ding'); } } G.slip = n.time || '';
     contact(n.speaker); setScene(n.ending ? '' : n.scene); ABY.Scene.setMood(n.mood); ABY.Scene.setSpeaker(n.ending ? '' : n.speaker); ABY.Scene.setNight(!!n.dark && !n.ending); ABY.Scene.setEye(n.img === 'eye' || (n.speaker === 'EYE' && n.mood === 'throne')); ABY.Scene.setFocus(n.focus); ABY.Audio.pad(n.mood); ABY.Audio.room(roomOf(n)); world();
     // an ending: the people she met get the last word (ABY.CODAS, for what she did) while the thread is still on screen, then the gate and the card
     var codas = n.ending && !fromLog ? ABY.codasFor(ABY.endingOf(G.state), G.state) : []; if (n.ending && !codas.length) return finale();
@@ -551,6 +551,7 @@
   }
   // What's New (Settings): the releases a player would have seen, newest first, from what actually shipped. Add one with each player-facing change.
   var RELEASES = [
+    { v: '2.6', d: '25 Dec 2026', n: ['Day Seven: with the door open, ask them all what happened at 3:07', 'The Guardian\u2019s end: three nights with his hands on the door'] },
     { v: '2.5', d: '25 Dec 2026', n: ['ECHO writes back: three nights of messages from the name beside the bars', 'Drag a thumb across a painting to look around it', 'Upright: drag the top of the chat to give the story the screen'] },
     { v: '2.4', d: '25 Dec 2026', n: ['She breathes, blinks and watches your thumb, and everyone who calls has a stage of their own', 'Every voice has its own room of sound, and dread has a heartbeat', 'Day Six: ask the Queen who else came for the phone'] },
     { v: '2.3', d: '22 Oct 2026', n: ['Add Abyss to your Home Screen: it opens full screen and plays with no signal', 'Settings: About (your data stays on this phone) and What\'s New', 'When an app\'s clue opens a deduction, Notes, the ending card and the app\'s own page give it the credit'] },
